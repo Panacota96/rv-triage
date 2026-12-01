@@ -1,7 +1,8 @@
 # Using the desktop app (Windows 10/11)
 
 `rv-triage-gui.exe` is the collection screen: the same engine as `rv-triage collect`, the same package, logs and
-reports. Run it from the USB stick, next to `rv-triage.exe`.
+reports. Run it from the USB stick, next to `rv-triage.exe`. What each control does and what it writes, task by task:
+[quick-guide.md](quick-guide.md).
 
 ![The collection screen after a rehearsal on a folder source](images/gui-main.png)
 

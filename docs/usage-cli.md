@@ -188,10 +188,19 @@ EXAMPLES:
     rv-triage collect -o E:\triage --groups evtx,hives --users ana.ruiz --hash sha256,md5 --lang es
   Rehearse on a mounted image or a test folder, reports in three languages, JSON events:
     rv-triage collect -s D:\mounted-c -o E:\triage --lang all --progress jsonl > events.jsonl
-  Verify the audit log and every packaged file afterwards:
-    rv-triage verify-log E:\triage\logs\<RUN-ID>
+  The same folder, one user, French custody form, offline lab (no timestamp request now):
+    rv-triage collect -s D:\mounted-c -o E:\triage --users ana.ruiz --jurisdiction fr --no-timestamp
+  Sign every PDF with the examiner's certificate (password in RV_SIGN_PASSWORD):
+    rv-triage collect -s D:\mounted-c -o E:\triage --sign-cert E:\certs\ana-ruiz.p12
+  Only when no other drive exists: write on the system volume (high finding, exit code 3):
+    rv-triage collect -o C:\triage --allow-same-volume
+  Verify the audit log and every packaged file afterwards (the summary prints the log folder):
+    rv-triage verify-log E:\triage\logs\20261019T101500Z-a1b2c3
   In the lab, register the package in the case folder:
     rv-hashinv scan -i E:\triage\reports\<RUN-ID>\package -r --case-dir F:\CASE-014
+  The summary starts with DONE, "DONE (high-severity findings)" (exit code 3) or CANCELLED,
+  then gives the source, the files collected and not collected, the findings by severity, the
+  timestamp, the package, report and log folders, the audit head and the next step (rv-hashinv).
 
 EXIT CODES:
   0    Completed; no high-severity finding (files not collected for lack of rights or locks
@@ -257,7 +266,7 @@ Arguments:
   <LOG>
           Path to audit.jsonl, or to the run's log folder that contains it.
           
-          Example: rakvor-out/logs/20261019T101500Z-a1b2c3
+          Example: E:\triage\logs\20261019T101500Z-a1b2c3
 
 Options:
       --tsa-ca <PEM>
@@ -300,10 +309,13 @@ CHECKS:
     M recorded (algorithms)".
 
 EXAMPLES:
-  rv-triage verify-log rakvor-out/logs/20261019T101500Z-a1b2c3/audit.jsonl
-  rv-triage verify-log rakvor-out/logs/20261019T101500Z-a1b2c3
-  rv-triage verify-log E:\CASE-014\runs\rv-triage\20261019T101500Z-a1b2c3\logs
-  rv-triage verify-log rakvor-out/logs/20261019T101500Z-a1b2c3 --tsa-ca digicert-tsa-roots.pem
+  Verify a collection (its log folder under --out, or the audit.jsonl in it):
+    rv-triage verify-log E:\triage\logs\20261019T101500Z-a1b2c3
+    rv-triage verify-log E:\triage\logs\20261019T101500Z-a1b2c3\audit.jsonl
+  Also validate the TSA certificate chain against the TSA's own root certificates:
+    rv-triage verify-log E:\triage\logs\20261019T101500Z-a1b2c3 --tsa-ca digicert-tsa-roots.pem
+  An intact log prints "OK  <N> entries, chain intact", then the timestamp, truncation and
+  outputs lines; an altered one prints BROKEN and one line per problem (exit code 3).
 
 EXIT CODES:
   0  The chain is intact and agrees with its timestamps and case record (if any), and every
@@ -329,7 +341,8 @@ Options:
           Print help (see a summary with '-h')
 
 EXAMPLES:
-  rv-triage self-test
+  Check this build before casework (one PASS or FAIL line per algorithm):
+    rv-triage self-test
 
 EXIT CODES:
   0  All algorithms give the published answer for the input "abc".
@@ -347,7 +360,7 @@ Arguments:
   <LOG>
           The run's log folder (or its audit.jsonl).
           
-          Example: rakvor-out/logs/20261019T101500Z-a1b2c3
+          Example: E:\triage\logs\20261019T101500Z-a1b2c3
 
 Options:
       --tsa-url <URL>
@@ -364,8 +377,12 @@ Options:
           Print help (see a summary with '-h')
 
 EXAMPLES:
-  rv-triage timestamp rakvor-out/logs/20261019T101500Z-a1b2c3
-  rv-triage timestamp rakvor-out/logs/20261019T101500Z-a1b2c3 --tsa-url https://freetsa.org/tsr
+  The collection was offline (timestamp_pending): add the timestamp once the network is back:
+    rv-triage timestamp E:\triage\logs\20261019T101500Z-a1b2c3
+  Use another RFC 3161 authority, or name the examiner in the new audit entry:
+    rv-triage timestamp E:\triage\logs\20261019T101500Z-a1b2c3 --tsa-url https://freetsa.org/tsr
+    rv-triage timestamp E:\triage\logs\20261019T101500Z-a1b2c3 --actor "Ana Ruiz"
+  Success prints "OK  timestamp <TIME> by <TSA> covers entry #<N>"; then run verify-log.
 
 EXIT CODES:
   0  Timestamp obtained and logged.
@@ -408,8 +425,13 @@ CHECKS:
     and its digests are compared with the registry (the latest registration of a path).
 
 EXAMPLES:
-  rv-triage verify-case E:\CASE-014
-  rv-triage verify-case E:\CASE-014 --rehash
+  After the package was registered with rv-hashinv: check the case log, the registry and every
+  run of the case:
+    rv-triage verify-case E:\CASE-014
+  Also read every registered item again and compare it with the registry:
+    rv-triage verify-case E:\CASE-014 --rehash
+  An intact case prints "OK  case <ID>: ..." and an outputs line; a failed check prints
+  BROKEN and one line per problem (exit code 3).
 
 EXIT CODES:
   0  The case folder is intact (warnings, e.g. a run still in progress or an item not
@@ -447,8 +469,10 @@ OFF SWITCH:
   %APPDATA%\Rakvor (RV Hub's setting), turns the check off for every Rakvor tool.
 
 EXAMPLES:
-  rv-triage update-check
-  rv-triage update-check --json
+  Ask whether a newer release is published (one line):
+    rv-triage update-check
+  The same answer as JSON, for scripts:
+    rv-triage update-check --json
 
 EXIT CODES:
   0  This is the latest release, or the check is turned off.
@@ -481,7 +505,8 @@ DESCRIPTION:
   gui_exe, exit_codes. Nothing is read or written; no audit log is created.
 
 EXAMPLES:
-  rv-triage describe --json
+  Print the description that RV Hub reads:
+    rv-triage describe --json
 
 EXIT CODES:
   0  The description was printed.
