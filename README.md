@@ -2,6 +2,8 @@
 
 # RV Triage
 
+**English** · [Español](README.es.md) · [Français](README.fr.md)
+
 <!-- forge:description -->
 **Live Windows triage.** Runs from a USB stick and collects volatile data, event logs, registry hives, prefetch, browser history and scheduled tasks into a hashed, logged package that RV HashInv then registers.
 <!-- /forge:description -->
@@ -49,7 +51,7 @@ flowchart LR
 | **Protects the machine** | `--out` is mandatory and is refused on the system volume of the machine being collected unless `--allow-same-volume` (then a high finding). Nothing is ever opened for writing on the source. |
 | **Auditable** | Every step goes to `logs/<RUN-ID>/audit.jsonl`, each entry chained to the previous one, with an RFC 3161 timestamp when online. `verify-log` checks the chain **and re-hashes every packaged file**. |
 | **Reports** | Statistics report per run; for each packaged file (and each file not collected) a technical review, a customer summary and a chain-of-custody form (Colombia or France, plus English) — HTML, PDF, JSON, in English, Spanish or French. |
-| **Hand-off** | The package folder is registered in the lab by **rv-hashinv** (case folder, evidence ids). RV Triage itself takes no case folder in v0.1 ([docs/case-folder.md](docs/case-folder.md)). |
+| **Hand-off** | The package folder is registered in the lab by **rv-hashinv** (case folder, evidence ids). RV Triage itself takes no case folder in this version ([docs/case-folder.md](docs/case-folder.md)). |
 
 ## Install
 
@@ -90,6 +92,7 @@ rv-triage verify-log E:\triage\logs\<RUN-ID>
 rv-hashinv scan -i E:\triage\reports\<RUN-ID>\package -r --case-dir F:\CASE-014
 ```
 
+The five common tasks, step by step, and every button of the desktop app: [docs/quick-guide.md](docs/quick-guide.md).
 The command prints a summary ending with the `rv-hashinv` command line for this package. Every option, example and
 exit code: [docs/usage-cli.md](docs/usage-cli.md) (generated from `--help`). The desktop app:
 [docs/usage-gui.md](docs/usage-gui.md). A ready-made source: [examples/](examples/README.md).
@@ -131,6 +134,7 @@ flowchart TB
 
 | Page | For |
 | --- | --- |
+| [docs/quick-guide.md](docs/quick-guide.md) | The five common tasks (live collection, image or folder source, verify-log, hand-over and verify-case, timestamp), every GUI control, exit codes |
 | [docs/usage.md](docs/usage.md) | End-to-end walkthrough: preparing the stick, collecting, reading every output, verifying, handing the package to rv-hashinv, troubleshooting |
 | [docs/installation.md](docs/installation.md) | Verifying a release, preparing removable media, elevation, SmartScreen and signature checks, building from source |
 | [docs/theory.md](docs/theory.md) | Why each step works: plain language (order of volatility, raw reads, re-reads, the tool's own traces) and the NTFS details for experts |
@@ -145,6 +149,9 @@ flowchart TB
 | [docs/release-process.md](docs/release-process.md) | Windows packages, code signing and GitHub releases, step by step |
 | [docs/adr/](docs/adr/0001-language.md) | Architecture decisions (why Rust) |
 
+The README, the quick guide, the usage guide, the desktop-app guide and the installation guide also exist in Spanish
+(`.es.md`) and French (`.fr.md`); the English pages are the reference.
+
 ## Project layout
 
 ```text
@@ -158,6 +165,7 @@ rv-triage/
 ├── i18n/          report and UI wording: en.json, es.json, fr.json
 ├── schemas/       JSON Schemas of the report kinds and describe --json
 ├── docs/          documentation (Mermaid diagrams render on GitHub)
+├── scripts/       docs checks (translations keep the shape of the English pages)
 ├── tests/         cross-language checks (Python verifier of the audit chain and outputs)
 ├── examples/      synthetic Windows-like source + run scripts + expected hashes and findings
 ├── packaging/     Windows installer (Inno Setup), code-signing root

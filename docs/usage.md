@@ -1,8 +1,9 @@
 # Usage guide: from a live machine to a registered package
 
 This page walks through one collection end to end: preparing the USB stick, collecting on the machine, reading
-every output, verifying the package and handing it to rv-hashinv in the lab. Every option is in
-[usage-cli.md](usage-cli.md) (generated from `--help`); the desktop app is in [usage-gui.md](usage-gui.md).
+every output, verifying the package and handing it to rv-hashinv in the lab. The five common tasks in short, every
+button and the exit codes: [quick-guide.md](quick-guide.md). Every option is in [usage-cli.md](usage-cli.md)
+(generated from `--help`); the desktop app is in [usage-gui.md](usage-gui.md).
 
 ```mermaid
 sequenceDiagram
@@ -96,7 +97,7 @@ groups, the output folder on the stick, then **Start collection**. Details and t
 ### 2.3 Rehearsal and lab use: image or folder source
 
 `--source` also accepts a raw NTFS volume image (`.dd`, `.img`, `.raw`; an MBR disk image works, GPT does not in
-v0.1) or a folder laid out like a volume root (for example a mounted image). No administrator rights are needed
+this version) or a folder laid out like a volume root (for example a mounted image). No administrator rights are needed
 and no volatile data exists (`NOT_AVAILABLE_FROM_SOURCE`):
 
 ```powershell
