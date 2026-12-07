@@ -53,10 +53,19 @@ EXAMPLES:
     rv-triage collect -o E:\\triage --groups evtx,hives --users ana.ruiz --hash sha256,md5 --lang es
   Rehearse on a mounted image or a test folder, reports in three languages, JSON events:
     rv-triage collect -s D:\\mounted-c -o E:\\triage --lang all --progress jsonl > events.jsonl
-  Verify the audit log and every packaged file afterwards:
-    rv-triage verify-log E:\\triage\\logs\\<RUN-ID>
+  The same folder, one user, French custody form, offline lab (no timestamp request now):
+    rv-triage collect -s D:\\mounted-c -o E:\\triage --users ana.ruiz --jurisdiction fr --no-timestamp
+  Sign every PDF with the examiner's certificate (password in RV_SIGN_PASSWORD):
+    rv-triage collect -s D:\\mounted-c -o E:\\triage --sign-cert E:\\certs\\ana-ruiz.p12
+  Only when no other drive exists: write on the system volume (high finding, exit code 3):
+    rv-triage collect -o C:\\triage --allow-same-volume
+  Verify the audit log and every packaged file afterwards (the summary prints the log folder):
+    rv-triage verify-log E:\\triage\\logs\\20261019T101500Z-a1b2c3
   In the lab, register the package in the case folder:
     rv-hashinv scan -i E:\\triage\\reports\\<RUN-ID>\\package -r --case-dir F:\\CASE-014
+  The summary starts with DONE, \"DONE (high-severity findings)\" (exit code 3) or CANCELLED,
+  then gives the source, the files collected and not collected, the findings by severity, the
+  timestamp, the package, report and log folders, the audit head and the next step (rv-hashinv).
 
 EXIT CODES:
   0    Completed; no high-severity finding (files not collected for lack of rights or locks
@@ -154,10 +163,13 @@ CHECKS:
     M recorded (algorithms)\".
 
 EXAMPLES:
-  rv-triage verify-log rakvor-out/logs/20261019T101500Z-a1b2c3/audit.jsonl
-  rv-triage verify-log rakvor-out/logs/20261019T101500Z-a1b2c3
-  rv-triage verify-log E:\\CASE-014\\runs\\rv-triage\\20261019T101500Z-a1b2c3\\logs
-  rv-triage verify-log rakvor-out/logs/20261019T101500Z-a1b2c3 --tsa-ca digicert-tsa-roots.pem
+  Verify a collection (its log folder under --out, or the audit.jsonl in it):
+    rv-triage verify-log E:\\triage\\logs\\20261019T101500Z-a1b2c3
+    rv-triage verify-log E:\\triage\\logs\\20261019T101500Z-a1b2c3\\audit.jsonl
+  Also validate the TSA certificate chain against the TSA's own root certificates:
+    rv-triage verify-log E:\\triage\\logs\\20261019T101500Z-a1b2c3 --tsa-ca digicert-tsa-roots.pem
+  An intact log prints \"OK  <N> entries, chain intact\", then the timestamp, truncation and
+  outputs lines; an altered one prints BROKEN and one line per problem (exit code 3).
 
 EXIT CODES:
   0  The chain is intact and agrees with its timestamps and case record (if any), and every
@@ -172,7 +184,7 @@ EXIT CODES:
     VerifyLog {
         /// Path to audit.jsonl, or to the run's log folder that contains it.
         ///
-        /// Example: rakvor-out/logs/20261019T101500Z-a1b2c3
+        /// Example: E:\triage\logs\20261019T101500Z-a1b2c3
         log: PathBuf,
         /// CA bundle (PEM with one or more certificates, or one DER certificate) that the TSA
         /// certificate of every timestamp token must chain to, at the token's genTime.
@@ -185,7 +197,8 @@ EXIT CODES:
     /// Check every hash algorithm against known-answer test vectors.
     #[command(after_long_help = "\
 EXAMPLES:
-  rv-triage self-test
+  Check this build before casework (one PASS or FAIL line per algorithm):
+    rv-triage self-test
 
 EXIT CODES:
   0  All algorithms give the published answer for the input \"abc\".
@@ -194,8 +207,12 @@ EXIT CODES:
     /// Add an RFC 3161 timestamp to a finished run (e.g. after working offline).
     #[command(after_long_help = "\
 EXAMPLES:
-  rv-triage timestamp rakvor-out/logs/20261019T101500Z-a1b2c3
-  rv-triage timestamp rakvor-out/logs/20261019T101500Z-a1b2c3 --tsa-url https://freetsa.org/tsr
+  The collection was offline (timestamp_pending): add the timestamp once the network is back:
+    rv-triage timestamp E:\\triage\\logs\\20261019T101500Z-a1b2c3
+  Use another RFC 3161 authority, or name the examiner in the new audit entry:
+    rv-triage timestamp E:\\triage\\logs\\20261019T101500Z-a1b2c3 --tsa-url https://freetsa.org/tsr
+    rv-triage timestamp E:\\triage\\logs\\20261019T101500Z-a1b2c3 --actor \"Ana Ruiz\"
+  Success prints \"OK  timestamp <TIME> by <TSA> covers entry #<N>\"; then run verify-log.
 
 EXIT CODES:
   0  Timestamp obtained and logged.
@@ -204,7 +221,7 @@ EXIT CODES:
     Timestamp {
         /// The run's log folder (or its audit.jsonl).
         ///
-        /// Example: rakvor-out/logs/20261019T101500Z-a1b2c3
+        /// Example: E:\triage\logs\20261019T101500Z-a1b2c3
         log: PathBuf,
         /// RFC 3161 time-stamping authority.
         /// Default: http://timestamp.digicert.com
@@ -232,8 +249,13 @@ CHECKS:
     and its digests are compared with the registry (the latest registration of a path).
 
 EXAMPLES:
-  rv-triage verify-case E:\\CASE-014
-  rv-triage verify-case E:\\CASE-014 --rehash
+  After the package was registered with rv-hashinv: check the case log, the registry and every
+  run of the case:
+    rv-triage verify-case E:\\CASE-014
+  Also read every registered item again and compare it with the registry:
+    rv-triage verify-case E:\\CASE-014 --rehash
+  An intact case prints \"OK  case <ID>: ...\" and an outputs line; a failed check prints
+  BROKEN and one line per problem (exit code 3).
 
 EXIT CODES:
   0  The case folder is intact (warnings, e.g. a run still in progress or an item not
@@ -266,8 +288,10 @@ OFF SWITCH:
   %APPDATA%\\Rakvor (RV Hub's setting), turns the check off for every Rakvor tool.
 
 EXAMPLES:
-  rv-triage update-check
-  rv-triage update-check --json
+  Ask whether a newer release is published (one line):
+    rv-triage update-check
+  The same answer as JSON, for scripts:
+    rv-triage update-check --json
 
 EXIT CODES:
   0  This is the latest release, or the check is turned off.
@@ -281,7 +305,13 @@ EXIT CODES:
         json: bool,
     },
     /// Print the full help of every command as Markdown (used to generate docs/usage-cli.md).
-    #[command(hide = true)]
+    #[command(
+        hide = true,
+        after_long_help = "\
+EXAMPLES:
+  Regenerate the command-line reference:
+    rv-triage docs-cli > docs/usage-cli.md"
+    )]
     DocsCli,
     /// Describe this tool as JSON (schema rakvor.describe/1) for RV Hub and scripts.
     #[command(hide = true, after_long_help = DESCRIBE_AFTER_HELP)]
@@ -303,7 +333,8 @@ const DESCRIBE_AFTER_HELP: &str = "DESCRIPTION:
   gui_exe, exit_codes. Nothing is read or written; no audit log is created.
 
 EXAMPLES:
-  rv-triage describe --json
+  Print the description that RV Hub reads:
+    rv-triage describe --json
 
 EXIT CODES:
   0  The description was printed.";
@@ -1147,5 +1178,136 @@ mod tests {
             parse_source(env!("CARGO_MANIFEST_DIR")).unwrap(),
             SourceSpec::Directory(_)
         ));
+    }
+
+    /// The command lines listed under EXAMPLES: in a long help (lines that start with the tool name).
+    fn examples(help: &str) -> Vec<String> {
+        let Some(section) = help.split("EXAMPLES:\n").nth(1) else {
+            return vec![];
+        };
+        // Commands are indented by 4. clap wraps a long one onto further lines with the same indent (a longer
+        // tool name after scaffolding can push it past the width): those lines continue the command.
+        let prefix = format!("{} ", TOOL_NAME);
+        let mut out: Vec<String> = vec![];
+        let mut in_command = false;
+        for l in section
+            .lines()
+            .take_while(|l| l.is_empty() || l.starts_with(' '))
+        {
+            let t = l.trim();
+            if t.starts_with(&prefix) {
+                out.push(t.to_string());
+                in_command = true;
+            } else if in_command && l.starts_with("    ") && !t.is_empty() {
+                if let Some(last) = out.last_mut() {
+                    last.push(' ');
+                    last.push_str(t);
+                }
+            } else {
+                in_command = false;
+            }
+        }
+        out
+    }
+
+    /// Splits an example like a shell would for these simple lines: whitespace, "double quotes", and a final
+    /// `> FILE` redirection that is not an argument.
+    fn split_args(line: &str) -> Vec<String> {
+        let (mut args, mut cur, mut quoted, mut any) = (vec![], String::new(), false, false);
+        for c in line.chars() {
+            match c {
+                '"' => {
+                    quoted = !quoted;
+                    any = true;
+                }
+                c if c.is_whitespace() && !quoted => {
+                    if any {
+                        args.push(std::mem::take(&mut cur));
+                        any = false;
+                    }
+                }
+                c => {
+                    cur.push(c);
+                    any = true;
+                }
+            }
+        }
+        if any {
+            args.push(cur);
+        }
+        if let Some(i) = args.iter().position(|a| a == ">") {
+            args.truncate(i);
+        }
+        args
+    }
+
+    /// Every (sub)command below the root with its path of names: `["collect"]`, `["verify-log"]`, …
+    fn commands(
+        cmd: &clap::Command,
+        path: Vec<String>,
+        out: &mut Vec<(Vec<String>, clap::Command)>,
+    ) {
+        for sub in cmd.get_subcommands().filter(|s| s.get_name() != "help") {
+            let mut p = path.clone();
+            p.push(sub.get_name().to_string());
+            out.push((p.clone(), sub.clone()));
+            commands(sub, p, out);
+        }
+    }
+
+    #[test]
+    fn every_subcommand_has_worked_examples_that_parse() {
+        let mut root = Cli::command().term_width(100);
+        root.build();
+        let mut all = vec![];
+        commands(&root, vec![], &mut all);
+        let mut checked = 0;
+        for (path, sub) in all {
+            let help = sub.clone().render_long_help().to_string();
+            let lines = examples(&help);
+            assert!(
+                lines
+                    .first()
+                    .is_some_and(|l| split_args(l).get(1..=path.len()) == Some(&path[..])),
+                "`{} {}` has no EXAMPLES of itself",
+                TOOL_NAME,
+                path.join(" ")
+            );
+            for line in lines {
+                let args = split_args(&line);
+                if let Err(e) = Cli::try_parse_from(&args) {
+                    panic!("example `{}` does not parse: {}", line, e);
+                }
+                checked += 1;
+            }
+        }
+        assert!(checked >= 20, "{} examples", checked);
+    }
+
+    /// tests/examples.rs runs the examples of every subcommand that docs-cli documents (visible ones and
+    /// `describe`, with their visible children) plus `docs-cli`; any other hidden subcommand would be only
+    /// parsed, so it must be added there.
+    #[test]
+    fn example_runner_sees_every_subcommand() {
+        let mut root = Cli::command();
+        root.build();
+        let mut all = vec![];
+        commands(&root, vec![], &mut all);
+        for (path, sub) in all {
+            let name = path.join(" ");
+            assert!(
+                !sub.is_hide_set() || name == "describe" || name == "docs-cli",
+                "hidden subcommand `{}`: run its examples in tests/examples.rs (or list it in PARSE_ONLY there)",
+                name
+            );
+        }
+    }
+
+    #[test]
+    fn split_args_handles_quotes_and_redirection() {
+        assert_eq!(
+            split_args(r#"rv-triage timestamp L --actor "Ana Ruiz" > out.txt"#),
+            ["rv-triage", "timestamp", "L", "--actor", "Ana Ruiz"]
+        );
     }
 }

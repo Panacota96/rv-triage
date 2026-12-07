@@ -42,7 +42,7 @@ flowchart TB
 | Removable media | A USB stick or drive formatted NTFS or exFAT (FAT32 refuses files over 4 GiB) with room for the package: typically a few hundred MB to a few GB, plus about 11 report files per item for one language (19 with `--lang all`). |
 | Memory | Files are streamed in 1 MiB chunks: memory use does not grow with file size. |
 | Graphics | None required: the GUI also runs on VMs without a GPU driver (software rendering). |
-| Network | None, except the optional timestamp request (see [step 7](#7-offline-and-air-gapped-use)). |
+| Network | None, except the optional timestamp request (see [step 7](#7-offline-and-air-gapped-use)) and the optional release check (next row). |
 | Release check | Optional, notify only: the desktop app at start-up and `rv-triage update-check` read the public latest-release page on github.com ([Release check](#release-check)); `RV_NO_UPDATE_CHECK=1` turns it off. |
 | Live collection | Windows only. On Linux/macOS the CLI builds and collects from images and folders. |
 
@@ -164,9 +164,9 @@ Unattended:
 ```
 
 The installer is for the examiner's workstation; **do not run it on a machine being collected**. It copies the
-executables, README, LICENSE, COMMERCIAL.md, NOTICE, CHANGELOG and `docs\`. Note: `packaging/windows/installer.iss` still lists
-`examples\sample\evidence\*`, a folder the collection sample no longer has (it is `examples\sample\source\`); until
-that line is fixed the installer build fails or ships no sample. Use the zip for the sample.
+executables, README, LICENSE, COMMERCIAL.md, NOTICE, CHANGELOG, `docs\` and the sample source
+(`examples\sample\source\`); the sample scripts and the expected hashes and findings are in the zip and the source
+tree.
 
 ### 5d. Preparing the USB stick
 
@@ -219,8 +219,8 @@ rv-triage --version
 rv-triage self-test
 ```
 
-`self-test` prints `PASS` for md5, sha1, sha256, sha512, sha3-256 and blake3 (known answers for `"abc"`), exit code
-0. It tests the hash implementations only. Then collect from the synthetic sample source (a folder laid out like a
+`self-test` prints `PASS` for md5, sha1, sha256, sha512, sha3-256 and blake3 (known answers for `"abc"`), exit
+code 0. It tests the hash implementations only. Then collect from the synthetic sample source (a folder laid out like a
 Windows volume, one or two placeholder files per group), which exercises target resolution, the copy, the re-read,
 the reports and the audit chain:
 
@@ -268,7 +268,9 @@ TSA, [src/core/src/trust.rs](../src/core/src/trust.rs)). There is no telemetry o
 An offline run with the timestamp enabled still completes: it logs `timestamp_pending` and the statistics report
 shows a warning. Later, on a machine that can reach the TSA, run `rv-triage timestamp <log folder>` (it
 re-verifies the chain, then appends `timestamp_obtained`). To use an internal or qualified TSA, pass `--tsa-url`
-(see [admissibility.md](admissibility.md#53-eidas--regulation-eu-9102014-as-amended-by-eu-20241183)). The network
+(see [admissibility.md](admissibility.md#53-eidas--regulation-eu-9102014-as-amended-by-eu-20241183)). The
+timestamp is eIDAS-qualified only if the TSA address is that of a qualified trust service provider (QTSP) on an EU
+trusted list; the default address (DigiCert) is not one (to be verified with counsel). The network
 restriction is not enforced by the OS. On a machine being collected, do not add firewall rules (that changes it):
 use `--no-timestamp` when it must not talk to the network, and stamp the log later from the lab.
 
@@ -340,7 +342,7 @@ EOF
 
 | What | Location |
 | --- | --- |
-| Program (installer) | `%LOCALAPPDATA%\Programs\Rakvor\RV Triage\` (`rv-triage.exe`, `rv-triage-gui.exe`, `docs\`, `unins000.exe`) |
+| Program (installer) | `%LOCALAPPDATA%\Programs\Rakvor\RV Triage\` (`rv-triage.exe`, `rv-triage-gui.exe`, `docs\`, `examples\sample\source\`, `unins000.exe`) |
 | Program (portable / USB) | the folder you extracted, e.g. `E:\rv-triage` |
 | PATH entry (installer task) | user environment variable `Path` (`HKCU\Environment`) |
 | Run outputs | `--out` (**required**, no default, refused on the system volume of the collected machine): `logs\<RUN-ID>\`, `reports\<RUN-ID>\` (with `package\`). The GUI uses its *Output folder* field |
