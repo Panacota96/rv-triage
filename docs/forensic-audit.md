@@ -2,7 +2,7 @@
 
 Everything RV Triage does is written to `<OUT>/logs/<RUN-ID>/`. The folder is designed so that a second examiner,
 months later, can check **what was collected from which machine, how each file was read, by whom, with which tool
-version**, that the record was not altered, and that the package still holds the bytes that were read.
+version**, whether the record was changed in a way its chain and anchors detect, and that the package still holds the bytes that were read.
 
 | File | Content |
 | --- | --- |
@@ -70,7 +70,7 @@ a timestamp or case record` (exit 0: nothing contradicts the log, but nothing vo
 
 ### Recorded outputs: the files the log vouches for
 
-The chain proves that the *digests* recorded in the log are unchanged, not that the files they describe still have
+The chain detects an edited, deleted or reordered *digest* entry in the log; it does not show that the files the digests describe still have
 them. `verify-log` therefore re-hashes every output file the log records and compares it with every digest
 recorded for it ([src/core/src/outputs.rs](../src/core/src/outputs.rs), shared byte-identical by every Rakvor tool):
 
