@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Entries are generated from
 [Conventional Commits](https://www.conventionalcommits.org/) by release-please and reviewed by a human.
 
+## [0.4.3](https://github.com/Panacota96/rv-triage/compare/v0.4.2...v0.4.3) (2026-12-08)
+
+
+### Bug Fixes
+
+* **deps:** bump serde_json to 1.0.157 for RUSTSEC-2026-0649/0650 (R-036) ([#25](https://github.com/Panacota96/rv-triage/issues/25)) ([7eff1e1](https://github.com/Panacota96/rv-triage/commit/7eff1e1c4c4088eb704442a07a3ea43f5f4e6471))
+* **deps:** bump yanked pin-project-lite 0.2.17 to 0.2.19 (R-034) ([#23](https://github.com/Panacota96/rv-triage/issues/23)) ([5e222d5](https://github.com/Panacota96/rv-triage/commit/5e222d5ca5a0e3ecdb763a4c30c7e9dc6c4c3e4c))
+
 ## [0.4.2](https://github.com/Panacota96/rv-triage/compare/v0.4.1...v0.4.2) (2026-11-25)
 
 
