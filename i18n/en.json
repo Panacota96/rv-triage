@@ -241,7 +241,7 @@
   },
   "ui": {
     "window_title": "Rakvor",
-    "audit_note": "Every action is written to a tamper-evident audit log.",
+    "audit_note": "Every action is recorded in a chained audit log: verifying it detects an edited, deleted or reordered entry.",
     "hashes": "3. Hash algorithms (choose 1 or 2)",
     "hash_tip_two": "Two algorithms are already selected: untick one first.",
     "hash_tip_one": "At least one algorithm is required.",
