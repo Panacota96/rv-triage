@@ -241,7 +241,7 @@
   },
   "ui": {
     "window_title": "Rakvor",
-    "audit_note": "Cada acción queda registrada en un log de auditoría a prueba de manipulación.",
+    "audit_note": "Cada acción queda registrada en un log de auditoría que permite detectar cualquier manipulación.",
     "hashes": "3. Algoritmos de hash (elija 1 o 2)",
     "hash_tip_two": "Ya hay dos algoritmos seleccionados: desmarque uno primero.",
     "hash_tip_one": "Se requiere al menos un algoritmo.",

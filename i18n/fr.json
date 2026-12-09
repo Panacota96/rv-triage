@@ -241,7 +241,7 @@
   },
   "ui": {
     "window_title": "Rakvor",
-    "audit_note": "Chaque action est inscrite dans un journal d'audit infalsifiable.",
+    "audit_note": "Chaque action est inscrite dans un journal d'audit qui rend toute modification détectable.",
     "hashes": "3. Algorithmes d'empreinte (1 ou 2)",
     "hash_tip_two": "Deux algorithmes sont déjà sélectionnés : décochez-en un d'abord.",
     "hash_tip_one": "Au moins un algorithme est requis.",
