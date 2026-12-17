@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Entries are generated from
 [Conventional Commits](https://www.conventionalcommits.org/) by release-please and reviewed by a human.
 
+## [0.5.0](https://github.com/Panacota96/rv-triage/compare/v0.4.4...v0.5.0) (2026-12-17)
+
+
+### Features
+
+* **gui:** in-app How to use help (R-045) ([#30](https://github.com/Panacota96/rv-triage/issues/30)) ([99ba6d5](https://github.com/Panacota96/rv-triage/commit/99ba6d5de48b5efa38d1e5bcc26f7ae421c2222c))
+
 ## [0.4.4](https://github.com/Panacota96/rv-triage/compare/v0.4.3...v0.4.4) (2026-12-15)
 
 
