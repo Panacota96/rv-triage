@@ -12,6 +12,28 @@ por tarea: [quick-guide.es.md](quick-guide.es.md).
 una carpeta de origen sintética (`alex.demo`, `sam.demo` son perfiles inventados), sin elevación, SHA-256 + BLAKE3; un
 registro de eventos se mantuvo abierto sin compartir durante la ejecución, de ahí la fila `NOT_COLLECTED_LOCKED`.*
 
+## Cómo usar la ayuda de la aplicación
+
+Seleccione **Cómo usar** a la derecha de la barra superior. El panel muestra la finalidad, los pasos, los campos, los
+botones y las rutas de salida de la pantalla de recolección. Los campos obligatorios llevan un ` *`. Pase el puntero
+sobre un campo o botón para ver para qué sirve. Seleccione **Cerrar** o pulse Escape para volver al formulario.
+
+**Abrir la guía** abre la [guía rápida](quick-guide.es.md) instalada en el idioma de la interfaz si el archivo está
+presente. Abrir la ayuda, abrir la guía y cerrar la ayuda quedan en espera para el log de auditoría de la siguiente
+ejecución (`ui_help_opened`, `ui_help_guide_opened`, `ui_help_closed`).
+
+```mermaid
+flowchart LR
+    B["Cómo usar (barra superior)"] --> P["Ayuda de la pantalla de recolección"]
+    P --> S["Finalidad y pasos"]
+    P --> F["Campos y botones"]
+    P --> O["Paquete, logs e informes"]
+    P --> G["Abrir la guía"]
+    D["Datos de ayuda traducidos"] --> P
+    D --> Q["Tabla de campos de la guía rápida"]
+    D --> T["Descripciones emergentes y marcas de obligatorio"]
+```
+
 ## Flujo de trabajo
 
 ```mermaid

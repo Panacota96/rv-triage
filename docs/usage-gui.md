@@ -10,6 +10,28 @@ reports. Run it from the USB stick, next to `rv-triage.exe`. What each control d
 a synthetic folder source (`alex.demo`, `sam.demo` are made-up profiles), not elevated, SHA-256 + BLAKE3; one event
 log was held open without sharing during the run, hence the `NOT_COLLECTED_LOCKED` row.*
 
+## How to use
+
+Select **How to use** at the right of the top bar. The panel shows the purpose, the steps, the fields, the buttons and
+the output paths of the collection screen. Required fields carry a ` *`. Hover over a field or button to see what it
+is for. Select **Close** or press Escape to return to the form.
+
+**Open the guide** opens the installed [quick guide](quick-guide.md) in the interface language when the file is
+present. Opening the help, opening the guide and closing the help are queued for the next run's audit log
+(`ui_help_opened`, `ui_help_guide_opened`, `ui_help_closed`).
+
+```mermaid
+flowchart LR
+    B["How to use (top bar)"] --> P["Help of the collection screen"]
+    P --> S["Purpose and steps"]
+    P --> F["Fields and buttons"]
+    P --> O["Package, logs and reports"]
+    P --> G["Open the guide"]
+    D["Translated help data"] --> P
+    D --> Q["Quick guide field table"]
+    D --> T["Tooltips and required marks"]
+```
+
 ## Workflow
 
 ```mermaid

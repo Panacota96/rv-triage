@@ -235,6 +235,11 @@ impl GuiState {
         self.ui_actions.push((action.to_string(), details));
     }
 
+    /// Records an action of the "How to use" panel (`ui_help_*`, help.rs) like any other user action.
+    pub fn note_help(&mut self, action: &str, details: Value) {
+        self.note(action, details);
+    }
+
     pub fn is_running(&self) -> bool {
         self.phase == Phase::Running
     }

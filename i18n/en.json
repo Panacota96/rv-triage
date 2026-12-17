@@ -327,6 +327,299 @@
     "collected_count": "collected",
     "not_collected_count": "not collected",
     "open_package": "Open package folder",
-    "register_hint": "Next step: register the package folder with rv-hashinv so that every file gets an evidence ID in the case."
+    "register_hint": "Next step: register the package folder with rv-hashinv so that every file gets an evidence ID in the case.",
+    "md5": "md5",
+    "sha1": "sha1",
+    "sha256": "sha256",
+    "sha512": "sha512",
+    "sha3-256": "sha3-256",
+    "blake3": "blake3",
+    "tsa_url": "TSA address"
+  },
+  "help": {
+    "panel": {
+      "open": "How to use",
+      "open_tip": "Help for this screen: what it is for, the steps, every field (required or optional) and what it writes.",
+      "title": "How to use",
+      "close": "Close",
+      "screens": "Screen:",
+      "purpose": "What this screen is for",
+      "steps": "Steps",
+      "fields": "Fields and buttons",
+      "required_note": "Fields marked * are required. The path of the image file or folder is needed only for Volume image file or Folder. Hover over a field or button for its description.",
+      "col_field": "Field (as shown)",
+      "col_meaning": "What it means",
+      "col_required": "Required?",
+      "col_input": "What to enter",
+      "col_validation": "Invalid when",
+      "yes": "Required",
+      "no": "Optional",
+      "button": "Button",
+      "default": "default: %{value}",
+      "outputs": "What it writes and shows",
+      "read_only": "The app opens the source only for reading and writes its outputs only under the output folder. Windows itself still records that the program ran and that a drive was attached. Findings are signals about how each copy was made, not conclusions about the system. When audit verification succeeds, it found no edited, deleted or reordered entry. Detecting truncation or a full rewrite requires an outside anchor.",
+      "guide": "Full guide (English)",
+      "guide_file": "quick-guide.md",
+      "guide_open": "Open the guide",
+      "guide_missing": "Not found next to this program (portable copy or developer build): see docs/quick-guide.md in the release zip or the repository.",
+      "escape": "Escape also closes this panel."
+    },
+    "main": {
+      "title": "RV Triage",
+      "purpose": "Collects, into one package, volatile data (live system only), registry hives, event logs, prefetch, browser history and scheduled tasks from the live Windows system, a volume image or a folder laid out like a volume. Each file is hashed while it is copied, the packaged copy is read back and compared, and every step goes to a hash-chained audit log. Nothing is written until Start collection.",
+      "steps": [
+        "To collect from this machine, check the banner first: if Restart as administrator is offered, restart as administrator, otherwise system hives, event logs and other users' files are listed as not collected.",
+        "Choose the source: Live system, Volume image file or Folder. For an image or a folder, give its path with the picker, by typing it or by dropping it on the window.",
+        "Tick the groups to collect, limit the user profiles in Users if needed, and select one or two hash algorithms.",
+        "Set the output folder on a USB stick or an examiner drive, then the report language, examiner and case ID. Choose the custody form and the timestamp; to sign the PDFs, give a certificate and its password.",
+        "Click Start collection and follow the step and the results table. Cancel stops the run and writes a partial package. When it ends, open the package, the statistics report or the log folder, and register the package with rv-hashinv in the lab."
+      ],
+      "field": {
+        "ui_lang": {
+          "meaning": "Changes the language of the window and of this help. The reports keep their own Report language.",
+          "input": "Choose English, Español or Français.",
+          "required": "no",
+          "default": "English"
+        },
+        "restart_admin": {
+          "meaning": "Shown when the app does not run as administrator. Opens the Windows administrator prompt, then this window closes; settings chosen here are not carried over. Without administrator rights, system hives, event logs and other users' files are listed as not collected.",
+          "input": "Click, then accept the Windows prompt. Disabled while a collection runs.",
+          "required": "button"
+        },
+        "source_live": {
+          "meaning": "Reads the running Windows system from its system volume. With administrator rights, collection attempts direct NTFS access and can fall back to the file API for the whole volume or individual files. Without administrator rights, it uses the file API. Check each file's method in manifest.json. Volatile data exists only for this source.",
+          "input": "Select it to collect from this machine. Write the output to another drive, not to the system volume.",
+          "required": "no",
+          "default": "Selected"
+        },
+        "source_image": {
+          "meaning": "Reads an NTFS volume image, or a disk image with an MBR partition table (its first NTFS partition). GPT disk images are refused: extract the NTFS partition first. The image is opened read-only.",
+          "input": "Select it; on Windows the file picker opens (.dd, .img, .raw, .001, .bin or any file). You can also type the path or drop the file on the window.",
+          "required": "no",
+          "default": "Not selected"
+        },
+        "source_folder": {
+          "meaning": "Reads a folder laid out like a Windows volume (Windows, Users) through the normal file API, for rehearsals and lab copies.",
+          "input": "Select it; on Windows the folder picker opens. You can also type the path or drop the folder on the window.",
+          "required": "no",
+          "default": "Not selected"
+        },
+        "source_path": {
+          "meaning": "The image file or folder to read. Shown only for Volume image file and Folder.",
+          "input": "Type or paste the path; it is applied when the field loses focus. Quotes around it are removed.",
+          "required": "yes",
+          "validation": "Empty: Start collection stays disabled. When Start collection is clicked, a path that is not an existing file (image) or folder is refused (Image file not found, Folder not found). An image that is not a readable NTFS volume stops the run with an error."
+        },
+        "choose": {
+          "meaning": "Opens the Windows picker for the image file or the folder of the selected source.",
+          "input": "On Windows, choose the file or folder. Shown only for Volume image file and Folder.",
+          "required": "button"
+        },
+        "groups": {
+          "meaning": "The groups of artifacts to collect. Every group is ticked at the start.",
+          "input": "Keep at least one group ticked. Volatile data counts only for the live system.",
+          "required": "yes",
+          "validation": "With no group ticked, or only Volatile data for an image or a folder, Start collection stays disabled."
+        },
+        "group_volatile": {
+          "meaning": "Connections, processes, logon sessions and services of the running system, captured first and written as volatile/connections.json, processes.json, sessions.json and services.json.",
+          "input": "Tick or clear. Disabled for an image or a folder: volatile data exists only on the live system.",
+          "required": "no",
+          "default": "Ticked"
+        },
+        "group_evtx": {
+          "meaning": "Event logs: every .evtx file in Windows/System32/winevt/Logs.",
+          "input": "Tick or clear.",
+          "required": "no",
+          "default": "Ticked"
+        },
+        "group_hives": {
+          "meaning": "Registry hives: SYSTEM, SOFTWARE, SAM, SECURITY and DEFAULT with their .LOG1 and .LOG2 files, and for each user NTUSER.DAT and UsrClass.dat with their logs.",
+          "input": "Tick or clear.",
+          "required": "no",
+          "default": "Ticked"
+        },
+        "group_prefetch": {
+          "meaning": "Prefetch files: every .pf file in Windows/Prefetch.",
+          "input": "Tick or clear.",
+          "required": "no",
+          "default": "Ticked"
+        },
+        "group_browsers": {
+          "meaning": "Browser history for each user: Edge and Chrome History (with its -journal and -wal files) and Firefox places.sqlite (with its -wal and -journal files).",
+          "input": "Tick or clear.",
+          "required": "no",
+          "default": "Ticked"
+        },
+        "group_tasks": {
+          "meaning": "Scheduled tasks: every file under Windows/System32/Tasks.",
+          "input": "Tick or clear.",
+          "required": "no",
+          "default": "Ticked"
+        },
+        "users": {
+          "meaning": "Limits the files of each user (user hives and browser history) to these profile folders under Users. System files are collected whatever this field says.",
+          "input": "Profile folder names separated by commas, for example ana.ruiz, admin. Case is ignored only for ASCII letters (A-Z). Match accented letters exactly, including case. Blanks and repeated names are dropped. Applied when the field loses focus.",
+          "required": "no",
+          "default": "Empty (every profile)"
+        },
+        "hashes": {
+          "meaning": "The hash algorithms computed for every packaged file while it is copied, and again when the package is re-read and compared.",
+          "input": "Select one or two. sha256 is selected at the start.",
+          "required": "yes",
+          "validation": "The last ticked box cannot be cleared. With two ticked, the other boxes are disabled."
+        },
+        "md5": {
+          "meaning": "Computes md5 for every packaged file, while it is copied and again when the package is re-read.",
+          "input": "Tick or clear within the limit of one or two algorithms.",
+          "required": "no",
+          "default": "Unticked"
+        },
+        "sha1": {
+          "meaning": "Computes sha1 for every packaged file, while it is copied and again when the package is re-read.",
+          "input": "Tick or clear within the limit of one or two algorithms.",
+          "required": "no",
+          "default": "Unticked"
+        },
+        "sha256": {
+          "meaning": "Computes sha256 for every packaged file, while it is copied and again when the package is re-read.",
+          "input": "Tick or clear within the limit of one or two algorithms.",
+          "required": "no",
+          "default": "Ticked"
+        },
+        "sha512": {
+          "meaning": "Computes sha512 for every packaged file, while it is copied and again when the package is re-read.",
+          "input": "Tick or clear within the limit of one or two algorithms.",
+          "required": "no",
+          "default": "Unticked"
+        },
+        "sha3_256": {
+          "meaning": "Computes sha3-256 for every packaged file, while it is copied and again when the package is re-read.",
+          "input": "Tick or clear within the limit of one or two algorithms.",
+          "required": "no",
+          "default": "Unticked"
+        },
+        "blake3": {
+          "meaning": "Computes blake3 for every packaged file, while it is copied and again when the package is re-read.",
+          "input": "Tick or clear within the limit of one or two algorithms.",
+          "required": "no",
+          "default": "Unticked"
+        },
+        "out_dir": {
+          "meaning": "The folder that receives the run: logs/<RUN-ID>/ and reports/<RUN-ID>/ with the package. Use a USB stick or an examiner drive.",
+          "input": "Type the path (applied when the field loses focus) or use Browse on Windows. There is no default.",
+          "required": "yes",
+          "validation": "Empty: Start collection stays disabled. For the live system, a folder on the system volume makes the run fail unless Allow writing on the system volume is ticked. A folder that cannot be created or written makes the run fail."
+        },
+        "browse_out": {
+          "meaning": "Opens the Windows folder picker for the output folder.",
+          "input": "On Windows, choose a folder.",
+          "required": "button"
+        },
+        "allow_same_volume": {
+          "meaning": "Lets a live collection write on the system volume of the machine being collected. Writing there can overwrite deleted data and alters the volume; the run records the high finding OUTPUT_ON_SYSTEM_VOLUME.",
+          "input": "Tick only when no other drive is available. It changes nothing for an image or a folder.",
+          "required": "no",
+          "default": "Unticked"
+        },
+        "report_lang": {
+          "meaning": "The language of the statistics report and of the technical review and summary of each packaged file. The custody forms follow Custody form.",
+          "input": "Choose English, Español, Français or All three (EN + ES + FR).",
+          "required": "no",
+          "default": "English"
+        },
+        "examiner": {
+          "meaning": "The examiner's name in the audit log and the reports.",
+          "input": "Type a name. Left empty, the operating-system user name is used.",
+          "required": "no",
+          "default": "Operating-system user name"
+        },
+        "case_id": {
+          "meaning": "An optional case reference, recorded in the audit log and printed in the reports.",
+          "input": "Type a reference, for example CASE-2026-014. Spaces around it are removed.",
+          "required": "no",
+          "default": "Empty"
+        },
+        "jurisdiction": {
+          "meaning": "The custody form written for each packaged file: Colombia gives a Spanish and an English form, France a French and an English form.",
+          "input": "Choose Colombia (Fiscalía) or France (scellé).",
+          "required": "no",
+          "default": "Colombia (Fiscalía)"
+        },
+        "tsa": {
+          "meaning": "Asks an RFC 3161 timestamping authority to timestamp the head of the audit log, after the reports of each file and before the statistics report. This makes a network request from the machine being collected.",
+          "input": "Tick to request it. Clear it when the machine must stay offline; the log can be stamped later with rv-triage timestamp.",
+          "required": "no",
+          "default": "Ticked"
+        },
+        "tsa_url": {
+          "meaning": "The address of the timestamping authority. A failed request leaves the timestamp pending, adds a warning, and the collection goes on.",
+          "input": "Type an http:// or https:// address; editable while Trusted timestamp is ticked. An empty address or another scheme leaves the timestamp pending.",
+          "required": "no",
+          "default": "http://timestamp.digicert.com"
+        },
+        "sign_cert": {
+          "meaning": "Your PKCS#12 certificate (.p12 or .pfx): every PDF report is then signed with it.",
+          "input": "Type the path or use Browse on Windows.",
+          "required": "no",
+          "default": "Empty (PDFs not signed)",
+          "validation": "When Start collection is clicked, a path that is not a file is refused. A file that cannot be opened with the password makes the run fail."
+        },
+        "browse_cert": {
+          "meaning": "Opens the Windows file picker for the signing certificate.",
+          "input": "On Windows, choose a .p12 or .pfx file.",
+          "required": "button"
+        },
+        "sign_pass": {
+          "meaning": "The password of the signing certificate. It is kept in memory only and never logged.",
+          "input": "Type the password if the certificate has one.",
+          "required": "no",
+          "default": "Empty"
+        },
+        "start": {
+          "meaning": "Starts the collection with the settings shown; they are locked while it runs. The settings changes made so far are written to the run's audit log first.",
+          "input": "Click once an output folder, a source path (image or folder) and one group are set. The image or folder and the certificate are checked when you click.",
+          "required": "button"
+        },
+        "cancel": {
+          "meaning": "Cancelling during copying discards any interrupted copy and re-reads the files already packaged. Cancelling during re-reading can interrupt the current file and leave the remaining files unchecked. Both cancellations are logged and partial reports are written. Cancel has no effect during reporting or timestamping.",
+          "input": "Click while the collection runs.",
+          "required": "button"
+        },
+        "open_package": {
+          "meaning": "Opens the package folder of the finished run.",
+          "input": "Click when a finished or cancelled run shows its results.",
+          "required": "button"
+        },
+        "open_report": {
+          "meaning": "Opens the HTML statistics report in the report language (English when all three are chosen).",
+          "input": "Click when a finished or cancelled run shows its results.",
+          "required": "button"
+        },
+        "open_logs": {
+          "meaning": "Opens the log folder of the run (audit log, hashes.csv, environment.json).",
+          "input": "Click when a finished or cancelled run shows its results.",
+          "required": "button"
+        },
+        "warnings": {
+          "meaning": "Lists the errors reported during the run, and a timestamp request that failed.",
+          "input": "Click the heading to expand or collapse it when warnings are present.",
+          "required": "no",
+          "default": "Collapsed"
+        },
+        "not_collected_only": {
+          "meaning": "Shows only the files that could not be collected in the results table. The filter changes the view only.",
+          "input": "Tick or clear.",
+          "required": "no",
+          "default": "Unticked"
+        }
+      },
+      "outputs": [
+        "<OUT>/logs/<RUN-ID>/ holds audit.jsonl, audit.log, hashes.csv and environment.json, and timestamp-<SEQ>.tsr and timestamp-<SEQ>.json when the timestamp is obtained.",
+        "<OUT>/reports/<RUN-ID>/package/ holds the copied files under artifacts/<group>/ with their path on the volume, volatile/system.json (collection host, source and options), the volatile snapshots for the live system, and manifest.csv (one row per packaged file) and manifest.json (packaged and not collected entries).",
+        "<OUT>/reports/<RUN-ID>/ also holds statistics.json, statistics.<LANG>.html and statistics.<LANG>.pdf, and for each packaged file an items/<NNNNN>-<NAME>/ folder with technical.json, summary.json and custody.json and their .<LANG>.html and .<LANG>.pdf versions. Custody forms use the languages of the custody form.",
+        "The window shows the step, the progress, the elapsed time, the collected and not collected counts, the errors, the findings by severity (high / medium / low / info), the results table (group, source path, status, finding) and the warnings. Settings changes and help actions are written to the next run's audit log as ui_* entries."
+      ]
+    }
   }
 }

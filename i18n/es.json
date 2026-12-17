@@ -327,6 +327,299 @@
     "collected_count": "recolectados",
     "not_collected_count": "no recolectados",
     "open_package": "Abrir carpeta del paquete",
-    "register_hint": "Siguiente paso: registre la carpeta del paquete con rv-hashinv para que cada archivo reciba un identificador de evidencia en el caso."
+    "register_hint": "Siguiente paso: registre la carpeta del paquete con rv-hashinv para que cada archivo reciba un identificador de evidencia en el caso.",
+    "md5": "md5",
+    "sha1": "sha1",
+    "sha256": "sha256",
+    "sha512": "sha512",
+    "sha3-256": "sha3-256",
+    "blake3": "blake3",
+    "tsa_url": "Dirección de la TSA"
+  },
+  "help": {
+    "panel": {
+      "open": "Cómo usar",
+      "open_tip": "Ayuda de esta pantalla: para qué sirve, los pasos, cada campo (obligatorio u opcional) y lo que escribe.",
+      "title": "Cómo usar",
+      "close": "Cerrar",
+      "screens": "Pantalla:",
+      "purpose": "Para qué sirve esta pantalla",
+      "steps": "Pasos",
+      "fields": "Campos y botones",
+      "required_note": "Los campos marcados con * son obligatorios. La ruta del archivo de imagen o de la carpeta solo es necesaria con Archivo de imagen de volumen o Carpeta. Pase el puntero sobre un campo o botón para ver su descripción.",
+      "col_field": "Campo (como se ve)",
+      "col_meaning": "Qué significa",
+      "col_required": "¿Obligatorio?",
+      "col_input": "Qué escribir",
+      "col_validation": "No es válido si",
+      "yes": "Obligatorio",
+      "no": "Opcional",
+      "button": "Botón",
+      "default": "por defecto: %{value}",
+      "outputs": "Qué escribe y muestra",
+      "read_only": "La aplicación abre el origen solo para lectura y escribe sus resultados solo dentro de la carpeta de salida. Windows sigue registrando por su cuenta que el programa se ejecutó y que se conectó una unidad. Los hallazgos son señales sobre cómo se hizo cada copia, no conclusiones sobre el sistema. Si la verificación de auditoría es correcta, no se detectaron entradas editadas, borradas ni reordenadas. Detectar un truncamiento o una reescritura completa requiere un anclaje externo.",
+      "guide": "Guía completa (español)",
+      "guide_file": "quick-guide.es.md",
+      "guide_open": "Abrir la guía",
+      "guide_missing": "No se encuentra junto a este programa (copia portátil o compilación de desarrollo): vea docs/quick-guide.es.md en el zip de la versión o en el repositorio.",
+      "escape": "La tecla Escape también cierra este panel."
+    },
+    "main": {
+      "title": "RV Triage",
+      "purpose": "Recolecta en un solo paquete datos volátiles (solo del sistema en vivo), colmenas del registro, registros de eventos, prefetch, historial de navegadores y tareas programadas del sistema Windows en vivo, de una imagen de volumen o de una carpeta organizada como un volumen. Cada archivo se calcula mientras se copia, la copia del paquete se relee y se compara, y cada paso va a un log de auditoría encadenado por hash. No se escribe nada hasta Iniciar recolección.",
+      "steps": [
+        "Para recolectar de este equipo, mire primero el aviso: si se ofrece Reiniciar como administrador, reinicie como administrador; si no, las colmenas del sistema, los registros de eventos y los archivos de otros usuarios aparecen como no recolectados.",
+        "Elija el origen: Sistema en vivo, Archivo de imagen de volumen o Carpeta. Para una imagen o una carpeta, indique su ruta con el selector, escribiéndola o soltándola sobre la ventana.",
+        "Marque los grupos que se van a recolectar, limite los perfiles en Usuarios si hace falta y seleccione uno o dos algoritmos de hash.",
+        "Indique la carpeta de salida en una memoria USB o un disco del perito, y luego el idioma de los informes, el perito y el ID del caso. Elija el formato de custodia y el sello de tiempo; para firmar los PDF, indique un certificado y su contraseña.",
+        "Haga clic en Iniciar recolección y siga el paso y la tabla de resultados. Cancelar detiene la ejecución y escribe un paquete parcial. Al terminar, abra el paquete, el informe de estadísticas o la carpeta de logs, y registre el paquete con rv-hashinv en el laboratorio."
+      ],
+      "field": {
+        "ui_lang": {
+          "meaning": "Cambia el idioma de la ventana y de esta ayuda. Los informes conservan su propio Idioma de los informes.",
+          "input": "Elija English, Español o Français.",
+          "required": "no",
+          "default": "English"
+        },
+        "restart_admin": {
+          "meaning": "Aparece cuando la aplicación no se ejecuta como administrador. Abre la solicitud de administrador de Windows y luego esta ventana se cierra; los ajustes elegidos aquí no se conservan. Sin derechos de administrador, las colmenas del sistema, los registros de eventos y los archivos de otros usuarios aparecen como no recolectados.",
+          "input": "Haga clic y acepte la solicitud de Windows. Desactivado mientras se ejecuta una recolección.",
+          "required": "button"
+        },
+        "source_live": {
+          "meaning": "Lee el sistema Windows en ejecución desde su volumen del sistema. Con permisos de administrador, la recolección intenta acceder directamente a NTFS y puede recurrir a la API de archivos para todo el volumen o para archivos individuales. Sin esos permisos, usa la API de archivos. Consulte el campo method de cada archivo en manifest.json. Los datos volátiles solo existen con este origen.",
+          "input": "Selecciónelo para recolectar de este equipo. Escriba la salida en otra unidad, no en el volumen del sistema.",
+          "required": "no",
+          "default": "Seleccionado"
+        },
+        "source_image": {
+          "meaning": "Lee una imagen de volumen NTFS, o una imagen de disco con tabla de particiones MBR (su primera partición NTFS). Las imágenes de disco GPT se rechazan: extraiga antes la partición NTFS. La imagen se abre en solo lectura.",
+          "input": "Selecciónelo; en Windows se abre el selector de archivos (.dd, .img, .raw, .001, .bin o cualquier archivo). También puede escribir la ruta o soltar el archivo sobre la ventana.",
+          "required": "no",
+          "default": "No seleccionado"
+        },
+        "source_folder": {
+          "meaning": "Lee una carpeta organizada como un volumen de Windows (Windows, Users) mediante la API normal de archivos, para ensayos y copias de laboratorio.",
+          "input": "Selecciónelo; en Windows se abre el selector de carpetas. También puede escribir la ruta o soltar la carpeta sobre la ventana.",
+          "required": "no",
+          "default": "No seleccionado"
+        },
+        "source_path": {
+          "meaning": "El archivo de imagen o la carpeta que se va a leer. Solo aparece con Archivo de imagen de volumen y Carpeta.",
+          "input": "Escriba o pegue la ruta; se aplica cuando el campo pierde el foco. Se quitan las comillas que la rodean.",
+          "required": "yes",
+          "validation": "Vacía: Iniciar recolección sigue desactivado. Al hacer clic en Iniciar recolección, se rechaza una ruta que no es un archivo (imagen) o una carpeta existente (No se encontró el archivo de imagen, No se encontró la carpeta). Una imagen que no es un volumen NTFS legible detiene la ejecución con un error."
+        },
+        "choose": {
+          "meaning": "Abre el selector de Windows para el archivo de imagen o la carpeta del origen elegido.",
+          "input": "En Windows, elija el archivo o la carpeta. Solo aparece con Archivo de imagen de volumen y Carpeta.",
+          "required": "button"
+        },
+        "groups": {
+          "meaning": "Los grupos de artefactos que se van a recolectar. Al inicio todos los grupos están marcados.",
+          "input": "Deje al menos un grupo marcado. Datos volátiles solo cuenta para el sistema en vivo.",
+          "required": "yes",
+          "validation": "Sin ningún grupo marcado, o solo con Datos volátiles para una imagen o una carpeta, Iniciar recolección sigue desactivado."
+        },
+        "group_volatile": {
+          "meaning": "Conexiones, procesos, sesiones de inicio y servicios del sistema en ejecución, capturados primero y escritos como volatile/connections.json, processes.json, sessions.json y services.json.",
+          "input": "Marque o desmarque. Desactivado para una imagen o una carpeta: los datos volátiles solo existen en el sistema en vivo.",
+          "required": "no",
+          "default": "Marcada"
+        },
+        "group_evtx": {
+          "meaning": "Registros de eventos: cada archivo .evtx de Windows/System32/winevt/Logs.",
+          "input": "Marque o desmarque.",
+          "required": "no",
+          "default": "Marcada"
+        },
+        "group_hives": {
+          "meaning": "Colmenas del registro: SYSTEM, SOFTWARE, SAM, SECURITY y DEFAULT con sus archivos .LOG1 y .LOG2, y para cada usuario NTUSER.DAT y UsrClass.dat con sus logs.",
+          "input": "Marque o desmarque.",
+          "required": "no",
+          "default": "Marcada"
+        },
+        "group_prefetch": {
+          "meaning": "Archivos prefetch: cada archivo .pf de Windows/Prefetch.",
+          "input": "Marque o desmarque.",
+          "required": "no",
+          "default": "Marcada"
+        },
+        "group_browsers": {
+          "meaning": "Historial de navegadores de cada usuario: History de Edge y Chrome (con sus archivos -journal y -wal) y places.sqlite de Firefox (con sus archivos -wal y -journal).",
+          "input": "Marque o desmarque.",
+          "required": "no",
+          "default": "Marcada"
+        },
+        "group_tasks": {
+          "meaning": "Tareas programadas: cada archivo bajo Windows/System32/Tasks.",
+          "input": "Marque o desmarque.",
+          "required": "no",
+          "default": "Marcada"
+        },
+        "users": {
+          "meaning": "Limita los archivos de cada usuario (colmenas de usuario e historial de navegadores) a estas carpetas de perfil bajo Users. Los archivos del sistema se recolectan diga lo que diga este campo.",
+          "input": "Nombres de carpetas de perfil separados por comas, por ejemplo ana.ruiz, admin. Solo se ignora la diferencia entre mayúsculas y minúsculas para las letras ASCII (A-Z). Escriba las letras acentuadas exactamente como aparecen, respetando las mayúsculas y minúsculas. Se quitan los vacíos y los nombres repetidos. Se aplica cuando el campo pierde el foco.",
+          "required": "no",
+          "default": "Vacío (todos los perfiles)"
+        },
+        "hashes": {
+          "meaning": "Los algoritmos de hash que se calculan para cada archivo del paquete durante la copia, y de nuevo al releer y comparar el paquete.",
+          "input": "Seleccione uno o dos. sha256 está seleccionado al inicio.",
+          "required": "yes",
+          "validation": "La última casilla marcada no se puede desmarcar. Con dos marcadas, las demás casillas se desactivan."
+        },
+        "md5": {
+          "meaning": "Calcula md5 de cada archivo del paquete, durante la copia y de nuevo al releer el paquete.",
+          "input": "Marque o desmarque dentro del límite de uno o dos algoritmos.",
+          "required": "no",
+          "default": "Sin marcar"
+        },
+        "sha1": {
+          "meaning": "Calcula sha1 de cada archivo del paquete, durante la copia y de nuevo al releer el paquete.",
+          "input": "Marque o desmarque dentro del límite de uno o dos algoritmos.",
+          "required": "no",
+          "default": "Sin marcar"
+        },
+        "sha256": {
+          "meaning": "Calcula sha256 de cada archivo del paquete, durante la copia y de nuevo al releer el paquete.",
+          "input": "Marque o desmarque dentro del límite de uno o dos algoritmos.",
+          "required": "no",
+          "default": "Marcada"
+        },
+        "sha512": {
+          "meaning": "Calcula sha512 de cada archivo del paquete, durante la copia y de nuevo al releer el paquete.",
+          "input": "Marque o desmarque dentro del límite de uno o dos algoritmos.",
+          "required": "no",
+          "default": "Sin marcar"
+        },
+        "sha3_256": {
+          "meaning": "Calcula sha3-256 de cada archivo del paquete, durante la copia y de nuevo al releer el paquete.",
+          "input": "Marque o desmarque dentro del límite de uno o dos algoritmos.",
+          "required": "no",
+          "default": "Sin marcar"
+        },
+        "blake3": {
+          "meaning": "Calcula blake3 de cada archivo del paquete, durante la copia y de nuevo al releer el paquete.",
+          "input": "Marque o desmarque dentro del límite de uno o dos algoritmos.",
+          "required": "no",
+          "default": "Sin marcar"
+        },
+        "out_dir": {
+          "meaning": "La carpeta que recibe la ejecución: logs/<RUN-ID>/ y reports/<RUN-ID>/ con el paquete. Use una memoria USB o un disco del perito.",
+          "input": "Escriba la ruta (se aplica cuando el campo pierde el foco) o use Examinar en Windows. No hay valor por defecto.",
+          "required": "yes",
+          "validation": "Vacía: Iniciar recolección sigue desactivado. Con el sistema en vivo, una carpeta en el volumen del sistema hace fallar la ejecución salvo que Permitir escribir en el volumen del sistema esté marcado. Una carpeta que no se puede crear o escribir hace fallar la ejecución."
+        },
+        "browse_out": {
+          "meaning": "Abre el selector de carpetas de Windows para la carpeta de salida.",
+          "input": "En Windows, elija una carpeta.",
+          "required": "button"
+        },
+        "allow_same_volume": {
+          "meaning": "Permite que una recolección en vivo escriba en el volumen del sistema del equipo que se recolecta. Escribir allí puede sobrescribir datos borrados y altera el volumen; la ejecución registra el hallazgo alto OUTPUT_ON_SYSTEM_VOLUME.",
+          "input": "Márquelo solo si no hay otra unidad disponible. No cambia nada para una imagen o una carpeta.",
+          "required": "no",
+          "default": "Sin marcar"
+        },
+        "report_lang": {
+          "meaning": "El idioma del informe de estadísticas y de la revisión técnica y el resumen de cada archivo del paquete. Los formatos de custodia siguen Formato de custodia.",
+          "input": "Elija English, Español, Français o Los tres (EN + ES + FR).",
+          "required": "no",
+          "default": "English"
+        },
+        "examiner": {
+          "meaning": "El nombre del perito en el log de auditoría y en los informes.",
+          "input": "Escriba un nombre. Si se deja vacío, se usa el nombre de usuario del sistema operativo.",
+          "required": "no",
+          "default": "Nombre de usuario del sistema operativo"
+        },
+        "case_id": {
+          "meaning": "Una referencia de caso opcional, registrada en el log de auditoría e impresa en los informes.",
+          "input": "Escriba una referencia, por ejemplo CASE-2026-014. Se quitan los espacios que la rodean.",
+          "required": "no",
+          "default": "Vacío"
+        },
+        "jurisdiction": {
+          "meaning": "El formato de custodia escrito para cada archivo del paquete: Colombia da un formato en español y otro en inglés, Francia uno en francés y otro en inglés.",
+          "input": "Elija Colombia (Fiscalía) o Francia (scellé).",
+          "required": "no",
+          "default": "Colombia (Fiscalía)"
+        },
+        "tsa": {
+          "meaning": "Pide a una autoridad de sellado de tiempo RFC 3161 que selle la cabeza del log de auditoría, después de los informes de cada archivo y antes del informe de estadísticas. Esto hace una petición de red desde el equipo que se recolecta.",
+          "input": "Márquelo para pedirlo. Desmárquelo si el equipo debe quedar sin conexión; el log se puede sellar después con rv-triage timestamp.",
+          "required": "no",
+          "default": "Marcada"
+        },
+        "tsa_url": {
+          "meaning": "La dirección de la autoridad de sellado de tiempo. Una petición fallida deja el sello pendiente, añade una advertencia y la recolección continúa.",
+          "input": "Escriba una dirección http:// o https://; se puede editar mientras Sello de tiempo confiable esté marcado. Una dirección vacía u otro esquema deja el sello pendiente.",
+          "required": "no",
+          "default": "http://timestamp.digicert.com"
+        },
+        "sign_cert": {
+          "meaning": "Su certificado PKCS#12 (.p12 o .pfx): con él se firma cada informe PDF.",
+          "input": "Escriba la ruta o use Examinar en Windows.",
+          "required": "no",
+          "default": "Vacío (PDF sin firmar)",
+          "validation": "Al hacer clic en Iniciar recolección, se rechaza una ruta que no es un archivo. Un archivo que no se puede abrir con la contraseña hace fallar la ejecución."
+        },
+        "browse_cert": {
+          "meaning": "Abre el selector de archivos de Windows para el certificado de firma.",
+          "input": "En Windows, elija un archivo .p12 o .pfx.",
+          "required": "button"
+        },
+        "sign_pass": {
+          "meaning": "La contraseña del certificado de firma. Se guarda solo en memoria y nunca se registra.",
+          "input": "Escriba la contraseña si el certificado tiene una.",
+          "required": "no",
+          "default": "Vacío"
+        },
+        "start": {
+          "meaning": "Inicia la recolección con los ajustes mostrados; quedan bloqueados mientras se ejecuta. Los cambios de ajustes hechos hasta ahora se escriben primero en el log de auditoría de la ejecución.",
+          "input": "Haga clic cuando haya una carpeta de salida, una ruta de origen (imagen o carpeta) y un grupo. La imagen o la carpeta y el certificado se comprueban al hacer clic.",
+          "required": "button"
+        },
+        "cancel": {
+          "meaning": "Si cancela durante la copia, se descarta la copia interrumpida y se releen los archivos ya incluidos en el paquete. Si cancela durante la relectura, puede interrumpirse la verificación del archivo actual y quedar sin verificar los restantes. En ambos casos se registra la cancelación y se generan informes parciales. Cancelar no tiene efecto durante la generación de informes ni el sellado de tiempo.",
+          "input": "Haga clic mientras se ejecuta la recolección.",
+          "required": "button"
+        },
+        "open_package": {
+          "meaning": "Abre la carpeta del paquete de la ejecución terminada.",
+          "input": "Haga clic cuando una ejecución terminada o cancelada muestre sus resultados.",
+          "required": "button"
+        },
+        "open_report": {
+          "meaning": "Abre el informe de estadísticas HTML en el idioma de los informes (en inglés cuando se eligen los tres).",
+          "input": "Haga clic cuando una ejecución terminada o cancelada muestre sus resultados.",
+          "required": "button"
+        },
+        "open_logs": {
+          "meaning": "Abre la carpeta de logs de la ejecución (log de auditoría, hashes.csv, environment.json).",
+          "input": "Haga clic cuando una ejecución terminada o cancelada muestre sus resultados.",
+          "required": "button"
+        },
+        "warnings": {
+          "meaning": "Lista los errores informados durante la ejecución y una petición de sello de tiempo que falló.",
+          "input": "Haga clic en el título para desplegarla o plegarla cuando haya advertencias.",
+          "required": "no",
+          "default": "Plegada"
+        },
+        "not_collected_only": {
+          "meaning": "Muestra en la tabla de resultados solo los archivos que no se pudieron recolectar. El filtro solo cambia la vista.",
+          "input": "Marque o desmarque.",
+          "required": "no",
+          "default": "Sin marcar"
+        }
+      },
+      "outputs": [
+        "<OUT>/logs/<RUN-ID>/ contiene audit.jsonl, audit.log, hashes.csv y environment.json, y timestamp-<SEQ>.tsr y timestamp-<SEQ>.json cuando se obtiene el sello de tiempo.",
+        "<OUT>/reports/<RUN-ID>/package/ contiene los archivos copiados bajo artifacts/<group>/ con su ruta en el volumen, volatile/system.json (equipo de recolección, origen y opciones), las capturas volátiles del sistema en vivo, y manifest.csv (una fila por archivo del paquete) y manifest.json (entradas incluidas y no recolectadas).",
+        "<OUT>/reports/<RUN-ID>/ contiene además statistics.json, statistics.<LANG>.html y statistics.<LANG>.pdf, y para cada archivo del paquete una carpeta items/<NNNNN>-<NAME>/ con technical.json, summary.json y custody.json y sus versiones .<LANG>.html y .<LANG>.pdf. Los formatos de custodia usan los idiomas del formato de custodia.",
+        "La ventana muestra el paso, el progreso, el tiempo transcurrido, los recuentos de recolectados y no recolectados, los errores, los hallazgos por gravedad (alto / medio / bajo / info), la tabla de resultados (grupo, ruta de origen, estado, hallazgo) y las advertencias. Los cambios de ajustes y las acciones de la ayuda se escriben en el log de auditoría de la siguiente ejecución como entradas ui_*."
+      ]
+    }
   }
 }

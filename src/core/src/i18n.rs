@@ -75,6 +75,11 @@ pub fn fill(template: &str, params: &BTreeMap<String, String>) -> String {
 }
 
 impl Catalog {
+    /// The whole catalogue, including the GUI's `ui` and `help` sections.
+    pub fn root(&self) -> &Value {
+        &self.data
+    }
+
     pub fn labels(&self) -> &Value {
         &self.data["labels"]
     }
