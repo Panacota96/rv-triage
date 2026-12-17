@@ -387,7 +387,7 @@
           "required": "button"
         },
         "source_live": {
-          "meaning": "Lee el sistema Windows en ejecución desde su volumen del sistema. Como administrador, los archivos se leen directamente del volumen NTFS; si no, mediante la API normal de archivos. Los datos volátiles solo existen con este origen.",
+          "meaning": "Lee el sistema Windows en ejecución desde su volumen del sistema. Con permisos de administrador, la recolección intenta acceder directamente a NTFS y puede recurrir a la API de archivos para todo el volumen o para archivos individuales. Sin esos permisos, usa la API de archivos. Consulte el campo method de cada archivo en manifest.json. Los datos volátiles solo existen con este origen.",
           "input": "Selecciónelo para recolectar de este equipo. Escriba la salida en otra unidad, no en el volumen del sistema.",
           "required": "no",
           "default": "Seleccionado"
@@ -459,7 +459,7 @@
         },
         "users": {
           "meaning": "Limita los archivos de cada usuario (colmenas de usuario e historial de navegadores) a estas carpetas de perfil bajo Users. Los archivos del sistema se recolectan diga lo que diga este campo.",
-          "input": "Nombres de carpetas de perfil separados por comas, por ejemplo ana.ruiz, admin. No se distinguen mayúsculas y minúsculas; se quitan los vacíos y los nombres repetidos. Se aplica cuando el campo pierde el foco.",
+          "input": "Nombres de carpetas de perfil separados por comas, por ejemplo ana.ruiz, admin. Solo se ignora la diferencia entre mayúsculas y minúsculas para las letras ASCII (A-Z). Escriba las letras acentuadas exactamente como aparecen, respetando las mayúsculas y minúsculas. Se quitan los vacíos y los nombres repetidos. Se aplica cuando el campo pierde el foco.",
           "required": "no",
           "default": "Vacío (todos los perfiles)"
         },
@@ -582,7 +582,7 @@
           "required": "button"
         },
         "cancel": {
-          "meaning": "Detiene la ejecución en la siguiente lectura de bloque. Un archivo cuya copia se interrumpe no se conserva; los archivos ya incluidos en el paquete se releen y luego se escriben los manifiestos, los informes parciales y la cancelación.",
+          "meaning": "Si cancela durante la copia, se descarta la copia interrumpida y se releen los archivos ya incluidos en el paquete. Si cancela durante la relectura, puede interrumpirse la verificación del archivo actual y quedar sin verificar los restantes. En ambos casos se registra la cancelación y se generan informes parciales. Cancelar no tiene efecto durante la generación de informes ni el sellado de tiempo.",
           "input": "Haga clic mientras se ejecuta la recolección.",
           "required": "button"
         },

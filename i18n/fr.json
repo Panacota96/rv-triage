@@ -387,7 +387,7 @@
           "required": "button"
         },
         "source_live": {
-          "meaning": "Lit le système Windows en cours d'exécution depuis son volume système. En administrateur, les fichiers sont lus directement sur le volume NTFS ; sinon par l'API de fichiers normale. Les données volatiles n'existent que pour cette source.",
+          "meaning": "Lit le système Windows en cours d'exécution depuis son volume système. Avec les droits d'administrateur, la collecte tente un accès direct à NTFS et peut se rabattre sur l'API de fichiers pour tout le volume ou pour certains fichiers. Sans ces droits, elle utilise l'API de fichiers. Consultez le champ method de chaque fichier dans manifest.json. Les données volatiles n'existent que pour cette source.",
           "input": "Sélectionnez-la pour collecter cette machine. Écrivez la sortie sur un autre lecteur, pas sur le volume système.",
           "required": "no",
           "default": "Sélectionnée"
@@ -459,7 +459,7 @@
         },
         "users": {
           "meaning": "Limite les fichiers de chaque utilisateur (ruches utilisateur et historique des navigateurs) à ces dossiers de profil sous Users. Les fichiers système sont collectés quel que soit ce champ.",
-          "input": "Noms de dossiers de profil séparés par des virgules, par exemple ana.ruiz, admin. La casse est ignorée ; les vides et les noms répétés sont retirés. Appliqué quand le champ perd le focus.",
+          "input": "Noms de dossiers de profil séparés par des virgules, par exemple ana.ruiz, admin. La casse est ignorée uniquement pour les lettres ASCII (A-Z). Reproduisez les lettres accentuées à l'identique, en respectant la casse. Les vides et les noms répétés sont retirés. Appliqué quand le champ perd le focus.",
           "required": "no",
           "default": "Vide (tous les profils)"
         },
@@ -582,7 +582,7 @@
           "required": "button"
         },
         "cancel": {
-          "meaning": "Arrête l'exécution à la prochaine lecture de bloc. Un fichier dont la copie est interrompue n'est pas gardé ; les fichiers déjà dans le paquet sont relus, puis les manifestes, les rapports partiels et l'annulation sont écrits.",
+          "meaning": "Si vous annulez pendant la copie, la copie interrompue est supprimée et les fichiers déjà dans le paquet sont relus. Si vous annulez pendant la relecture, la vérification du fichier en cours peut être interrompue et les fichiers restants peuvent rester sans vérification. Dans les deux cas, l'annulation est consignée et des rapports partiels sont produits. Annuler est sans effet pendant la production des rapports et l'horodatage.",
           "input": "Cliquez pendant la collecte.",
           "required": "button"
         },

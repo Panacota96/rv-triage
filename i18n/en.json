@@ -387,7 +387,7 @@
           "required": "button"
         },
         "source_live": {
-          "meaning": "Reads the running Windows system from its system volume. As administrator the files are read directly from the NTFS volume; otherwise through the normal file API. Volatile data exists only for this source.",
+          "meaning": "Reads the running Windows system from its system volume. With administrator rights, collection attempts direct NTFS access and can fall back to the file API for the whole volume or individual files. Without administrator rights, it uses the file API. Check each file's method in manifest.json. Volatile data exists only for this source.",
           "input": "Select it to collect from this machine. Write the output to another drive, not to the system volume.",
           "required": "no",
           "default": "Selected"
@@ -459,7 +459,7 @@
         },
         "users": {
           "meaning": "Limits the files of each user (user hives and browser history) to these profile folders under Users. System files are collected whatever this field says.",
-          "input": "Profile folder names separated by commas, for example ana.ruiz, admin. Letter case is ignored; blanks and repeated names are dropped. Applied when the field loses focus.",
+          "input": "Profile folder names separated by commas, for example ana.ruiz, admin. Case is ignored only for ASCII letters (A-Z). Match accented letters exactly, including case. Blanks and repeated names are dropped. Applied when the field loses focus.",
           "required": "no",
           "default": "Empty (every profile)"
         },
@@ -582,7 +582,7 @@
           "required": "button"
         },
         "cancel": {
-          "meaning": "Stops the run at the next block read. A file whose copy is interrupted is not kept; the files already packaged are re-read, then the manifests, the partial reports and the cancellation are written.",
+          "meaning": "Cancelling during copying discards any interrupted copy and re-reads the files already packaged. Cancelling during re-reading can interrupt the current file and leave the remaining files unchecked. Both cancellations are logged and partial reports are written. Cancel has no effect during reporting or timestamping.",
           "input": "Click while the collection runs.",
           "required": "button"
         },
