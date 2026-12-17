@@ -30,6 +30,8 @@ windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shel
 [dev-dependencies]
 # The headless screenshot example writes PNGs.
 png = "0.18"
+# help.rs tests build temporary install folders.
+tempfile.workspace = true
 
 # Icon + version details in the Windows .exe (build.rs; does nothing on other platforms).
 [build-dependencies]

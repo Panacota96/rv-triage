@@ -327,6 +327,299 @@
     "collected_count": "collectés",
     "not_collected_count": "non collectés",
     "open_package": "Ouvrir le dossier du paquet",
-    "register_hint": "Étape suivante : enregistrez le dossier du paquet avec rv-hashinv pour que chaque fichier reçoive un identifiant de pièce dans l'affaire."
+    "register_hint": "Étape suivante : enregistrez le dossier du paquet avec rv-hashinv pour que chaque fichier reçoive un identifiant de pièce dans l'affaire.",
+    "md5": "md5",
+    "sha1": "sha1",
+    "sha256": "sha256",
+    "sha512": "sha512",
+    "sha3-256": "sha3-256",
+    "blake3": "blake3",
+    "tsa_url": "Adresse de la TSA"
+  },
+  "help": {
+    "panel": {
+      "open": "Mode d'emploi",
+      "open_tip": "Aide de cet écran : à quoi il sert, les étapes, chaque champ (obligatoire ou facultatif) et ce qu'il écrit.",
+      "title": "Mode d'emploi",
+      "close": "Fermer",
+      "screens": "Écran :",
+      "purpose": "À quoi sert cet écran",
+      "steps": "Étapes",
+      "fields": "Champs et boutons",
+      "required_note": "Les champs marqués * sont obligatoires. Le chemin du fichier image ou du dossier n'est nécessaire qu'avec Fichier image de volume ou Dossier. Survolez un champ ou un bouton pour afficher sa description.",
+      "col_field": "Champ (tel qu'affiché)",
+      "col_meaning": "Ce qu'il signifie",
+      "col_required": "Obligatoire ?",
+      "col_input": "Quoi saisir",
+      "col_validation": "Invalide si",
+      "yes": "Obligatoire",
+      "no": "Facultatif",
+      "button": "Bouton",
+      "default": "par défaut : %{value}",
+      "outputs": "Ce qu'il écrit et affiche",
+      "read_only": "L'application ouvre la source en lecture seule et n'écrit ses résultats que dans le dossier de sortie. Windows enregistre tout de même que le programme a été exécuté et qu'un lecteur a été branché. Les constats sont des signaux sur la manière dont chaque copie a été faite, pas des conclusions sur le système. Si la vérification du journal réussit, elle n'a détecté aucune entrée modifiée, supprimée ni réordonnée. Pour détecter une troncature ou une réécriture intégrale, il faut un point d'ancrage externe.",
+      "guide": "Guide complet (français)",
+      "guide_file": "quick-guide.fr.md",
+      "guide_open": "Ouvrir le guide",
+      "guide_missing": "Introuvable à côté de ce programme (copie portable ou version de développement) : voir docs/quick-guide.fr.md dans le zip de la version ou le dépôt.",
+      "escape": "La touche Échap ferme aussi ce panneau."
+    },
+    "main": {
+      "title": "RV Triage",
+      "purpose": "Collecte dans un seul paquet les données volatiles (système en direct uniquement), les ruches du registre, les journaux d'événements, le prefetch, l'historique des navigateurs et les tâches planifiées du système Windows en direct, d'une image de volume ou d'un dossier organisé comme un volume. Chaque fichier est haché pendant sa copie, la copie du paquet est relue et comparée, et chaque étape est inscrite dans un journal d'audit chaîné par empreintes. Rien n'est écrit avant Lancer la collecte.",
+      "steps": [
+        "Pour collecter cette machine, regardez d'abord le bandeau : si Relancer en administrateur est proposé, relancez en administrateur, sinon les ruches système, les journaux d'événements et les fichiers des autres utilisateurs sont listés comme non collectés.",
+        "Choisissez la source : Système en direct, Fichier image de volume ou Dossier. Pour une image ou un dossier, indiquez son chemin avec le sélecteur, en le saisissant ou en le déposant sur la fenêtre.",
+        "Cochez les groupes à collecter, limitez les profils dans Utilisateurs si besoin et sélectionnez un ou deux algorithmes d'empreinte.",
+        "Indiquez le dossier de sortie sur une clé USB ou un disque de l'expert, puis la langue des rapports, l'expert et la référence de l'affaire. Choisissez la fiche de possession et l'horodatage ; pour signer les PDF, indiquez un certificat et son mot de passe.",
+        "Cliquez sur Lancer la collecte et suivez l'étape et le tableau des résultats. Annuler arrête l'exécution et écrit un paquet partiel. À la fin, ouvrez le paquet, le rapport de statistiques ou le dossier des journaux, et enregistrez le paquet avec rv-hashinv au laboratoire."
+      ],
+      "field": {
+        "ui_lang": {
+          "meaning": "Change la langue de la fenêtre et de cette aide. Les rapports gardent leur propre Langue des rapports.",
+          "input": "Choisissez English, Español ou Français.",
+          "required": "no",
+          "default": "English"
+        },
+        "restart_admin": {
+          "meaning": "Affiché quand l'application ne s'exécute pas en administrateur. Ouvre l'invite administrateur de Windows, puis cette fenêtre se ferme ; les réglages choisis ici ne sont pas repris. Sans droits d'administrateur, les ruches système, les journaux d'événements et les fichiers des autres utilisateurs sont listés comme non collectés.",
+          "input": "Cliquez, puis acceptez l'invite de Windows. Désactivé pendant une collecte.",
+          "required": "button"
+        },
+        "source_live": {
+          "meaning": "Lit le système Windows en cours d'exécution depuis son volume système. En administrateur, les fichiers sont lus directement sur le volume NTFS ; sinon par l'API de fichiers normale. Les données volatiles n'existent que pour cette source.",
+          "input": "Sélectionnez-la pour collecter cette machine. Écrivez la sortie sur un autre lecteur, pas sur le volume système.",
+          "required": "no",
+          "default": "Sélectionnée"
+        },
+        "source_image": {
+          "meaning": "Lit une image de volume NTFS, ou une image de disque avec une table de partitions MBR (sa première partition NTFS). Les images de disque GPT sont refusées : extrayez d'abord la partition NTFS. L'image est ouverte en lecture seule.",
+          "input": "Sélectionnez-la ; sous Windows le sélecteur de fichiers s'ouvre (.dd, .img, .raw, .001, .bin ou tout fichier). Vous pouvez aussi saisir le chemin ou déposer le fichier sur la fenêtre.",
+          "required": "no",
+          "default": "Non sélectionnée"
+        },
+        "source_folder": {
+          "meaning": "Lit un dossier organisé comme un volume Windows (Windows, Users) par l'API de fichiers normale, pour les répétitions et les copies de laboratoire.",
+          "input": "Sélectionnez-la ; sous Windows le sélecteur de dossiers s'ouvre. Vous pouvez aussi saisir le chemin ou déposer le dossier sur la fenêtre.",
+          "required": "no",
+          "default": "Non sélectionnée"
+        },
+        "source_path": {
+          "meaning": "Le fichier image ou le dossier à lire. Affiché uniquement pour Fichier image de volume et Dossier.",
+          "input": "Saisissez ou collez le chemin ; il est appliqué quand le champ perd le focus. Les guillemets qui l'entourent sont retirés.",
+          "required": "yes",
+          "validation": "Vide : Lancer la collecte reste désactivé. Au clic sur Lancer la collecte, un chemin qui n'est pas un fichier (image) ou un dossier existant est refusé (Fichier image introuvable, Dossier introuvable). Une image qui n'est pas un volume NTFS lisible arrête l'exécution avec une erreur."
+        },
+        "choose": {
+          "meaning": "Ouvre le sélecteur de Windows pour le fichier image ou le dossier de la source choisie.",
+          "input": "Sous Windows, choisissez le fichier ou le dossier. Affiché uniquement pour Fichier image de volume et Dossier.",
+          "required": "button"
+        },
+        "groups": {
+          "meaning": "Les groupes d'artefacts à collecter. Au départ, tous les groupes sont cochés.",
+          "input": "Gardez au moins un groupe coché. Données volatiles ne compte que pour le système en direct.",
+          "required": "yes",
+          "validation": "Sans groupe coché, ou avec seulement Données volatiles pour une image ou un dossier, Lancer la collecte reste désactivé."
+        },
+        "group_volatile": {
+          "meaning": "Connexions, processus, sessions ouvertes et services du système en cours d'exécution, capturés en premier et écrits dans volatile/connections.json, processes.json, sessions.json et services.json.",
+          "input": "Cochez ou décochez. Désactivé pour une image ou un dossier : les données volatiles n'existent que sur le système en direct.",
+          "required": "no",
+          "default": "Cochée"
+        },
+        "group_evtx": {
+          "meaning": "Journaux d'événements : chaque fichier .evtx de Windows/System32/winevt/Logs.",
+          "input": "Cochez ou décochez.",
+          "required": "no",
+          "default": "Cochée"
+        },
+        "group_hives": {
+          "meaning": "Ruches du registre : SYSTEM, SOFTWARE, SAM, SECURITY et DEFAULT avec leurs fichiers .LOG1 et .LOG2, et pour chaque utilisateur NTUSER.DAT et UsrClass.dat avec leurs journaux.",
+          "input": "Cochez ou décochez.",
+          "required": "no",
+          "default": "Cochée"
+        },
+        "group_prefetch": {
+          "meaning": "Fichiers prefetch : chaque fichier .pf de Windows/Prefetch.",
+          "input": "Cochez ou décochez.",
+          "required": "no",
+          "default": "Cochée"
+        },
+        "group_browsers": {
+          "meaning": "Historique des navigateurs de chaque utilisateur : History d'Edge et de Chrome (avec ses fichiers -journal et -wal) et places.sqlite de Firefox (avec ses fichiers -wal et -journal).",
+          "input": "Cochez ou décochez.",
+          "required": "no",
+          "default": "Cochée"
+        },
+        "group_tasks": {
+          "meaning": "Tâches planifiées : chaque fichier sous Windows/System32/Tasks.",
+          "input": "Cochez ou décochez.",
+          "required": "no",
+          "default": "Cochée"
+        },
+        "users": {
+          "meaning": "Limite les fichiers de chaque utilisateur (ruches utilisateur et historique des navigateurs) à ces dossiers de profil sous Users. Les fichiers système sont collectés quel que soit ce champ.",
+          "input": "Noms de dossiers de profil séparés par des virgules, par exemple ana.ruiz, admin. La casse est ignorée ; les vides et les noms répétés sont retirés. Appliqué quand le champ perd le focus.",
+          "required": "no",
+          "default": "Vide (tous les profils)"
+        },
+        "hashes": {
+          "meaning": "Les algorithmes d'empreinte calculés pour chaque fichier du paquet pendant sa copie, puis à la relecture et à la comparaison du paquet.",
+          "input": "Sélectionnez-en un ou deux. sha256 est sélectionné au départ.",
+          "required": "yes",
+          "validation": "La dernière case cochée ne peut pas être décochée. Avec deux cases cochées, les autres sont désactivées."
+        },
+        "md5": {
+          "meaning": "Calcule md5 pour chaque fichier du paquet, pendant la copie puis à la relecture du paquet.",
+          "input": "Cochez ou décochez dans la limite d'un ou deux algorithmes.",
+          "required": "no",
+          "default": "Décochée"
+        },
+        "sha1": {
+          "meaning": "Calcule sha1 pour chaque fichier du paquet, pendant la copie puis à la relecture du paquet.",
+          "input": "Cochez ou décochez dans la limite d'un ou deux algorithmes.",
+          "required": "no",
+          "default": "Décochée"
+        },
+        "sha256": {
+          "meaning": "Calcule sha256 pour chaque fichier du paquet, pendant la copie puis à la relecture du paquet.",
+          "input": "Cochez ou décochez dans la limite d'un ou deux algorithmes.",
+          "required": "no",
+          "default": "Cochée"
+        },
+        "sha512": {
+          "meaning": "Calcule sha512 pour chaque fichier du paquet, pendant la copie puis à la relecture du paquet.",
+          "input": "Cochez ou décochez dans la limite d'un ou deux algorithmes.",
+          "required": "no",
+          "default": "Décochée"
+        },
+        "sha3_256": {
+          "meaning": "Calcule sha3-256 pour chaque fichier du paquet, pendant la copie puis à la relecture du paquet.",
+          "input": "Cochez ou décochez dans la limite d'un ou deux algorithmes.",
+          "required": "no",
+          "default": "Décochée"
+        },
+        "blake3": {
+          "meaning": "Calcule blake3 pour chaque fichier du paquet, pendant la copie puis à la relecture du paquet.",
+          "input": "Cochez ou décochez dans la limite d'un ou deux algorithmes.",
+          "required": "no",
+          "default": "Décochée"
+        },
+        "out_dir": {
+          "meaning": "Le dossier qui reçoit l'exécution : logs/<RUN-ID>/ et reports/<RUN-ID>/ avec le paquet. Utilisez une clé USB ou un disque de l'expert.",
+          "input": "Saisissez le chemin (appliqué quand le champ perd le focus) ou utilisez Parcourir sous Windows. Il n'y a pas de valeur par défaut.",
+          "required": "yes",
+          "validation": "Vide : Lancer la collecte reste désactivé. Pour le système en direct, un dossier sur le volume système fait échouer l'exécution sauf si Autoriser l'écriture sur le volume système est coché. Un dossier qui ne peut pas être créé ou écrit fait échouer l'exécution."
+        },
+        "browse_out": {
+          "meaning": "Ouvre le sélecteur de dossiers de Windows pour le dossier de sortie.",
+          "input": "Sous Windows, choisissez un dossier.",
+          "required": "button"
+        },
+        "allow_same_volume": {
+          "meaning": "Permet à une collecte en direct d'écrire sur le volume système de la machine collectée. Y écrire peut écraser des données supprimées et modifie le volume ; l'exécution enregistre le constat élevé OUTPUT_ON_SYSTEM_VOLUME.",
+          "input": "Cochez-la seulement si aucun autre lecteur n'est disponible. Elle ne change rien pour une image ou un dossier.",
+          "required": "no",
+          "default": "Décochée"
+        },
+        "report_lang": {
+          "meaning": "La langue du rapport de statistiques et de l'analyse technique et de la synthèse de chaque fichier du paquet. Les fiches de possession suivent Fiche de possession.",
+          "input": "Choisissez English, Español, Français ou Les trois (EN + ES + FR).",
+          "required": "no",
+          "default": "English"
+        },
+        "examiner": {
+          "meaning": "Le nom de l'expert dans le journal d'audit et les rapports.",
+          "input": "Saisissez un nom. Laissé vide, le nom d'utilisateur du système d'exploitation est utilisé.",
+          "required": "no",
+          "default": "Nom d'utilisateur du système d'exploitation"
+        },
+        "case_id": {
+          "meaning": "Une référence d'affaire facultative, inscrite dans le journal d'audit et imprimée dans les rapports.",
+          "input": "Saisissez une référence, par exemple CASE-2026-014. Les espaces qui l'entourent sont retirés.",
+          "required": "no",
+          "default": "Vide"
+        },
+        "jurisdiction": {
+          "meaning": "La fiche de possession écrite pour chaque fichier du paquet : Colombie donne une fiche en espagnol et une en anglais, France une fiche en français et une en anglais.",
+          "input": "Choisissez Colombie (Fiscalía) ou France (scellé).",
+          "required": "no",
+          "default": "Colombie (Fiscalía)"
+        },
+        "tsa": {
+          "meaning": "Demande à une autorité d'horodatage RFC 3161 d'horodater la tête du journal d'audit, après les rapports de chaque fichier et avant le rapport de statistiques. Cela envoie une requête réseau depuis la machine collectée.",
+          "input": "Cochez-la pour le demander. Décochez-la si la machine doit rester hors ligne ; le journal peut être horodaté plus tard avec rv-triage timestamp.",
+          "required": "no",
+          "default": "Cochée"
+        },
+        "tsa_url": {
+          "meaning": "L'adresse de l'autorité d'horodatage. Une requête qui échoue laisse l'horodatage en attente, ajoute un avertissement, et la collecte continue.",
+          "input": "Saisissez une adresse http:// ou https:// ; modifiable tant que Horodatage de confiance est coché. Une adresse vide ou un autre schéma laisse l'horodatage en attente.",
+          "required": "no",
+          "default": "http://timestamp.digicert.com"
+        },
+        "sign_cert": {
+          "meaning": "Votre certificat PKCS#12 (.p12 ou .pfx) : chaque rapport PDF est alors signé avec lui.",
+          "input": "Saisissez le chemin ou utilisez Parcourir sous Windows.",
+          "required": "no",
+          "default": "Vide (PDF non signés)",
+          "validation": "Au clic sur Lancer la collecte, un chemin qui n'est pas un fichier est refusé. Un fichier qui ne peut pas être ouvert avec le mot de passe fait échouer l'exécution."
+        },
+        "browse_cert": {
+          "meaning": "Ouvre le sélecteur de fichiers de Windows pour le certificat de signature.",
+          "input": "Sous Windows, choisissez un fichier .p12 ou .pfx.",
+          "required": "button"
+        },
+        "sign_pass": {
+          "meaning": "Le mot de passe du certificat de signature. Il est gardé en mémoire uniquement et n'est jamais journalisé.",
+          "input": "Saisissez le mot de passe si le certificat en a un.",
+          "required": "no",
+          "default": "Vide"
+        },
+        "start": {
+          "meaning": "Lance la collecte avec les réglages affichés ; ils sont verrouillés pendant l'exécution. Les changements de réglages faits jusque-là sont d'abord écrits dans le journal d'audit de l'exécution.",
+          "input": "Cliquez une fois qu'un dossier de sortie, un chemin de source (image ou dossier) et un groupe sont indiqués. L'image ou le dossier et le certificat sont vérifiés au clic.",
+          "required": "button"
+        },
+        "cancel": {
+          "meaning": "Arrête l'exécution à la prochaine lecture de bloc. Un fichier dont la copie est interrompue n'est pas gardé ; les fichiers déjà dans le paquet sont relus, puis les manifestes, les rapports partiels et l'annulation sont écrits.",
+          "input": "Cliquez pendant la collecte.",
+          "required": "button"
+        },
+        "open_package": {
+          "meaning": "Ouvre le dossier du paquet de l'exécution terminée.",
+          "input": "Cliquez quand une exécution terminée ou annulée affiche ses résultats.",
+          "required": "button"
+        },
+        "open_report": {
+          "meaning": "Ouvre le rapport de statistiques HTML dans la langue des rapports (en anglais quand les trois sont choisies).",
+          "input": "Cliquez quand une exécution terminée ou annulée affiche ses résultats.",
+          "required": "button"
+        },
+        "open_logs": {
+          "meaning": "Ouvre le dossier des journaux de l'exécution (journal d'audit, hashes.csv, environment.json).",
+          "input": "Cliquez quand une exécution terminée ou annulée affiche ses résultats.",
+          "required": "button"
+        },
+        "warnings": {
+          "meaning": "Liste les erreurs signalées pendant l'exécution et une requête d'horodatage qui a échoué.",
+          "input": "Cliquez sur le titre pour déplier ou replier la liste quand il y a des avertissements.",
+          "required": "no",
+          "default": "Repliée"
+        },
+        "not_collected_only": {
+          "meaning": "N'affiche dans le tableau des résultats que les fichiers qui n'ont pas pu être collectés. Le filtre ne change que l'affichage.",
+          "input": "Cochez ou décochez.",
+          "required": "no",
+          "default": "Décochée"
+        }
+      },
+      "outputs": [
+        "<OUT>/logs/<RUN-ID>/ contient audit.jsonl, audit.log, hashes.csv et environment.json, ainsi que timestamp-<SEQ>.tsr et timestamp-<SEQ>.json quand l'horodatage est obtenu.",
+        "<OUT>/reports/<RUN-ID>/package/ contient les fichiers copiés sous artifacts/<group>/ avec leur chemin sur le volume, volatile/system.json (machine de collecte, source et options), les captures volatiles du système en direct, et manifest.csv (une ligne par fichier du paquet) et manifest.json (entrées du paquet et entrées non collectées).",
+        "<OUT>/reports/<RUN-ID>/ contient aussi statistics.json, statistics.<LANG>.html et statistics.<LANG>.pdf, et pour chaque fichier du paquet un dossier items/<NNNNN>-<NAME>/ avec technical.json, summary.json et custody.json et leurs versions .<LANG>.html et .<LANG>.pdf. Les fiches de possession utilisent les langues de la fiche de possession.",
+        "La fenêtre affiche l'étape, la progression, le temps écoulé, les nombres de fichiers collectés et non collectés, les erreurs, les constats par gravité (élevé / moyen / faible / info), le tableau des résultats (groupe, chemin source, état, constat) et les avertissements. Les changements de réglages et les actions de l'aide sont écrits dans le journal d'audit de l'exécution suivante comme entrées ui_*."
+      ]
+    }
   }
 }

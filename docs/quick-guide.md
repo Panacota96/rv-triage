@@ -57,6 +57,80 @@ The **Interface language** selector (top right) is recorded as `ui_interface_lan
 `--case-dir` to every tool; RV Triage ignores it (`ui_launch_argument_ignored`): a collection writes a package, not
 a case folder.
 
+## In-app help
+
+**How to use** (top right) opens the help of the collection screen: its purpose, the steps, every field and button
+(required or optional, default, what to enter, when it is refused) and what the run writes. Hover over a field or
+button for its description. Select **Close** or press Escape to return to the form. Select **Open the guide** to open
+the installed quick guide. Opening and closing the help and opening the guide are written to the next run's audit log
+(`ui_help_opened`, `ui_help_closed`, `ui_help_guide_opened`).
+
+<!-- help:begin (generated from i18n help data: do not edit by hand) -->
+
+### RV Triage
+
+Collects, into one package, volatile data (live system only), registry hives, event logs, prefetch, browser history and scheduled tasks from the live Windows system, a volume image or a folder laid out like a volume. Each file is hashed while it is copied, the packaged copy is read back and compared, and every step goes to a hash-chained audit log. Nothing is written until Start collection.
+
+1. To collect from this machine, check the banner first: if Restart as administrator is offered, restart as administrator, otherwise system hives, event logs and other users' files are listed as not collected.
+2. Choose the source: Live system, Volume image file or Folder. For an image or a folder, give its path with the picker, by typing it or by dropping it on the window.
+3. Tick the groups to collect, limit the user profiles in Users if needed, and select one or two hash algorithms.
+4. Set the output folder on a USB stick or an examiner drive, then the report language, examiner and case ID. Choose the custody form and the timestamp; to sign the PDFs, give a certificate and its password.
+5. Click Start collection and follow the step and the results table. Cancel stops the run and writes a partial package. When it ends, open the package, the statistics report or the log folder, and register the package with rv-hashinv in the lab.
+
+| Field (as shown) | What it means | Required? | What to enter | Invalid when |
+| --- | --- | --- | --- | --- |
+| **Interface language** | Changes the language of the window and of this help. The reports keep their own Report language. | Optional (default: English) | Choose English, Español or Français. | - |
+| **Restart as administrator** | Shown when the app does not run as administrator. Opens the Windows administrator prompt, then this window closes; settings chosen here are not carried over. Without administrator rights, system hives, event logs and other users' files are listed as not collected. | Button | Click, then accept the Windows prompt. Disabled while a collection runs. | - |
+| **Live system** | Reads the running Windows system from its system volume. As administrator the files are read directly from the NTFS volume; otherwise through the normal file API. Volatile data exists only for this source. | Optional (default: Selected) | Select it to collect from this machine. Write the output to another drive, not to the system volume. | - |
+| **Volume image file…** | Reads an NTFS volume image, or a disk image with an MBR partition table (its first NTFS partition). GPT disk images are refused: extract the NTFS partition first. The image is opened read-only. | Optional (default: Not selected) | Select it; on Windows the file picker opens (.dd, .img, .raw, .001, .bin or any file). You can also type the path or drop the file on the window. | - |
+| **Folder…** | Reads a folder laid out like a Windows volume (Windows, Users) through the normal file API, for rehearsals and lab copies. | Optional (default: Not selected) | Select it; on Windows the folder picker opens. You can also type the path or drop the folder on the window. | - |
+| **path of the image file or folder** | The image file or folder to read. Shown only for Volume image file and Folder. | Required | Type or paste the path; it is applied when the field loses focus. Quotes around it are removed. | Empty: Start collection stays disabled. When Start collection is clicked, a path that is not an existing file (image) or folder is refused (Image file not found, Folder not found). An image that is not a readable NTFS volume stops the run with an error. |
+| **Choose…** | Opens the Windows picker for the image file or the folder of the selected source. | Button | On Windows, choose the file or folder. Shown only for Volume image file and Folder. | - |
+| **2. What to collect** | The groups of artifacts to collect. Every group is ticked at the start. | Required | Keep at least one group ticked. Volatile data counts only for the live system. | With no group ticked, or only Volatile data for an image or a folder, Start collection stays disabled. |
+| **Volatile data** | Connections, processes, logon sessions and services of the running system, captured first and written as volatile/connections.json, processes.json, sessions.json and services.json. | Optional (default: Ticked) | Tick or clear. Disabled for an image or a folder: volatile data exists only on the live system. | - |
+| **Event logs** | Event logs: every .evtx file in Windows/System32/winevt/Logs. | Optional (default: Ticked) | Tick or clear. | - |
+| **Registry hives** | Registry hives: SYSTEM, SOFTWARE, SAM, SECURITY and DEFAULT with their .LOG1 and .LOG2 files, and for each user NTUSER.DAT and UsrClass.dat with their logs. | Optional (default: Ticked) | Tick or clear. | - |
+| **Prefetch** | Prefetch files: every .pf file in Windows/Prefetch. | Optional (default: Ticked) | Tick or clear. | - |
+| **Browser history** | Browser history for each user: Edge and Chrome History (with its -journal and -wal files) and Firefox places.sqlite (with its -wal and -journal files). | Optional (default: Ticked) | Tick or clear. | - |
+| **Scheduled tasks** | Scheduled tasks: every file under Windows/System32/Tasks. | Optional (default: Ticked) | Tick or clear. | - |
+| **Users** | Limits the files of each user (user hives and browser history) to these profile folders under Users. System files are collected whatever this field says. | Optional (default: Empty (every profile)) | Profile folder names separated by commas, for example ana.ruiz, admin. Letter case is ignored; blanks and repeated names are dropped. Applied when the field loses focus. | - |
+| **3. Hash algorithms (choose 1 or 2)** | The hash algorithms computed for every packaged file while it is copied, and again when the package is re-read and compared. | Required | Select one or two. sha256 is selected at the start. | The last ticked box cannot be cleared. With two ticked, the other boxes are disabled. |
+| **md5** | Computes md5 for every packaged file, while it is copied and again when the package is re-read. | Optional (default: Unticked) | Tick or clear within the limit of one or two algorithms. | - |
+| **sha1** | Computes sha1 for every packaged file, while it is copied and again when the package is re-read. | Optional (default: Unticked) | Tick or clear within the limit of one or two algorithms. | - |
+| **sha256** | Computes sha256 for every packaged file, while it is copied and again when the package is re-read. | Optional (default: Ticked) | Tick or clear within the limit of one or two algorithms. | - |
+| **sha512** | Computes sha512 for every packaged file, while it is copied and again when the package is re-read. | Optional (default: Unticked) | Tick or clear within the limit of one or two algorithms. | - |
+| **sha3-256** | Computes sha3-256 for every packaged file, while it is copied and again when the package is re-read. | Optional (default: Unticked) | Tick or clear within the limit of one or two algorithms. | - |
+| **blake3** | Computes blake3 for every packaged file, while it is copied and again when the package is re-read. | Optional (default: Unticked) | Tick or clear within the limit of one or two algorithms. | - |
+| **Output folder** | The folder that receives the run: logs/&lt;RUN-ID&gt;/ and reports/&lt;RUN-ID&gt;/ with the package. Use a USB stick or an examiner drive. | Required | Type the path (applied when the field loses focus) or use Browse on Windows. There is no default. | Empty: Start collection stays disabled. For the live system, a folder on the system volume makes the run fail unless Allow writing on the system volume is ticked. A folder that cannot be created or written makes the run fail. |
+| **Browse…** | Opens the Windows folder picker for the output folder. | Button | On Windows, choose a folder. | - |
+| **Allow writing on the system volume** | Lets a live collection write on the system volume of the machine being collected. Writing there can overwrite deleted data and alters the volume; the run records the high finding OUTPUT_ON_SYSTEM_VOLUME. | Optional (default: Unticked) | Tick only when no other drive is available. It changes nothing for an image or a folder. | - |
+| **Report language** | The language of the statistics report and of the technical review and summary of each packaged file. The custody forms follow Custody form. | Optional (default: English) | Choose English, Español, Français or All three (EN + ES + FR). | - |
+| **Examiner** | The examiner's name in the audit log and the reports. | Optional (default: Operating-system user name) | Type a name. Left empty, the operating-system user name is used. | - |
+| **Case ID** | An optional case reference, recorded in the audit log and printed in the reports. | Optional (default: Empty) | Type a reference, for example CASE-2026-014. Spaces around it are removed. | - |
+| **Custody form** | The custody form written for each packaged file: Colombia gives a Spanish and an English form, France a French and an English form. | Optional (default: Colombia (Fiscalía)) | Choose Colombia (Fiscalía) or France (scellé). | - |
+| **Trusted timestamp** | Asks an RFC 3161 timestamping authority to timestamp the head of the audit log, after the reports of each file and before the statistics report. This makes a network request from the machine being collected. | Optional (default: Ticked) | Tick to request it. Clear it when the machine must stay offline; the log can be stamped later with rv-triage timestamp. | - |
+| **TSA address** | The address of the timestamping authority. A failed request leaves the timestamp pending, adds a warning, and the collection goes on. | Optional (default: http://timestamp.digicert.com) | Type an http:// or https:// address; editable while Trusted timestamp is ticked. An empty address or another scheme leaves the timestamp pending. | - |
+| **Signing certificate (.p12/.pfx)** | Your PKCS#12 certificate (.p12 or .pfx): every PDF report is then signed with it. | Optional (default: Empty (PDFs not signed)) | Type the path or use Browse on Windows. | When Start collection is clicked, a path that is not a file is refused. A file that cannot be opened with the password makes the run fail. |
+| **Browse…** | Opens the Windows file picker for the signing certificate. | Button | On Windows, choose a .p12 or .pfx file. | - |
+| **Certificate password** | The password of the signing certificate. It is kept in memory only and never logged. | Optional (default: Empty) | Type the password if the certificate has one. | - |
+| **Start collection** | Starts the collection with the settings shown; they are locked while it runs. The settings changes made so far are written to the run's audit log first. | Button | Click once an output folder, a source path (image or folder) and one group are set. The image or folder and the certificate are checked when you click. | - |
+| **Cancel** | Stops the run at the next block read. A file whose copy is interrupted is not kept; the files already packaged are re-read, then the manifests, the partial reports and the cancellation are written. | Button | Click while the collection runs. | - |
+| **Open package folder** | Opens the package folder of the finished run. | Button | Click when a finished or cancelled run shows its results. | - |
+| **Open statistics report** | Opens the HTML statistics report in the report language (English when all three are chosen). | Button | Click when a finished or cancelled run shows its results. | - |
+| **Open log folder** | Opens the log folder of the run (audit log, hashes.csv, environment.json). | Button | Click when a finished or cancelled run shows its results. | - |
+| **Warnings** | Lists the errors reported during the run, and a timestamp request that failed. | Optional (default: Collapsed) | Click the heading to expand or collapse it when warnings are present. | - |
+| **Not collected only** | Shows only the files that could not be collected in the results table. The filter changes the view only. | Optional (default: Unticked) | Tick or clear. | - |
+
+What it writes and shows:
+
+- &lt;OUT&gt;/logs/&lt;RUN-ID&gt;/ holds audit.jsonl, audit.log, hashes.csv and environment.json, and timestamp-&lt;SEQ&gt;.tsr and timestamp-&lt;SEQ&gt;.json when the timestamp is obtained.
+- &lt;OUT&gt;/reports/&lt;RUN-ID&gt;/package/ holds the copied files under artifacts/&lt;group&gt;/ with their path on the volume, volatile/system.json (collection host, source and options), the volatile snapshots for the live system, and manifest.csv (one row per packaged file) and manifest.json (packaged and not collected entries).
+- &lt;OUT&gt;/reports/&lt;RUN-ID&gt;/ also holds statistics.json, statistics.&lt;LANG&gt;.html and statistics.&lt;LANG&gt;.pdf, and for each packaged file an items/&lt;NNNNN&gt;-&lt;NAME&gt;/ folder with technical.json, summary.json and custody.json and their .&lt;LANG&gt;.html and .&lt;LANG&gt;.pdf versions. Custody forms use the languages of the custody form.
+- The window shows the step, the progress, the elapsed time, the collected and not collected counts, the errors, the findings by severity (high / medium / low / info), the results table (group, source path, status, finding) and the warnings. Settings changes and help actions are written to the next run's audit log as ui_\* entries.
+
+The app opens the source only for reading and writes its outputs only under the output folder. Windows itself still records that the program ran and that a drive was attached. Findings are signals about how each copy was made, not conclusions about the system. When audit verification succeeds, it found no edited, deleted or reordered entry. Detecting truncation or a full rewrite requires an outside anchor.
+<!-- help:end -->
+
 ## Task 1: Collect from the live machine
 
 1. On your workstation first: `rv-triage self-test` must print `PASS` for every algorithm (exit code 0), and the
