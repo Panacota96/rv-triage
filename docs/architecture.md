@@ -28,6 +28,26 @@ flowchart TB
     RUN --> AU & REP
 ```
 
+## Developer walkthrough
+
+[Core API](../src/core/src/lib.rs) · [Reading run records](theory.md#how-to-interpret-a-run-record)
+
+**Does a matching digest establish a complete acquisition?**
+
+A digest covers only the bytes the reader supplied. When a read stops early, the saved prefix can verify successfully even though later bytes are missing.
+
+Read [B8 The copy: one read, two stats, one re-read](theory.md#b8-the-copy-one-read-two-stats-one-re-read) and inspect [copy.rs](../src/core/src/collect/copy.rs).
+Before running the test, predict which result the caller should surface and which conclusion would
+require more evidence. From the repository root, after [setting up the build](development.md), run
+
+```sh
+cargo test --locked -p rv-triage-core --lib a_read_error_keeps_the_bytes_read_and_flags_partial
+```
+
+Expect one matching test to pass. A run with zero matching tests leaves this example unchecked.
+
+The simulated failure retains `0123`, records `truncated_at = 4` and emits `PARTIAL_READ`. Carry that limitation forward into intake and reporting.
+
 ## Modules
 
 | Module | Responsibility |
