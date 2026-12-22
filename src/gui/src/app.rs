@@ -35,6 +35,8 @@ enum Msg {
 pub struct HashInvApp {
     state: GuiState,
     rx: Option<Receiver<Msg>>,
+    /// `RunFinished`, held back until the worker's result arrives: the window stays locked until then.
+    final_event: Option<Event>,
     cancel: Arc<AtomicBool>,
     started: Option<Instant>,
     notice: Option<String>,
@@ -86,6 +88,7 @@ impl HashInvApp {
         HashInvApp {
             state,
             rx: None,
+            final_event: None,
             cancel: Arc::new(AtomicBool::new(false)),
             started: None,
             notice: None,
@@ -177,6 +180,9 @@ impl HashInvApp {
                 Ok(m) => m,
                 Err(std::sync::mpsc::TryRecvError::Empty) => break,
                 Err(std::sync::mpsc::TryRecvError::Disconnected) => {
+                    if let Some(e) = self.final_event.take() {
+                        self.state.apply(&e);
+                    }
                     if !finished {
                         self.state.fail(self.state.tr("worker_interrupted"));
                         finished = true;
@@ -184,7 +190,13 @@ impl HashInvApp {
                     break;
                 }
             };
+            if matches!(m, Msg::Done(_))
+                && let Some(e) = self.final_event.take()
+            {
+                self.state.apply(&e);
+            }
             match m {
+                Msg::Event(e @ Event::RunFinished { .. }) => self.final_event = Some(e),
                 Msg::Event(e) => {
                     if let Event::Timestamp { status, reason, .. } = &e
                         && status != "ok"
@@ -1051,6 +1063,42 @@ impl eframe::App for HashInvApp {
 mod tests {
     use super::*;
     use crate::launch::parse_launch_args;
+
+    #[test]
+    fn the_window_stays_locked_until_the_result_arrives() {
+        for delivered in [true, false] {
+            let mut app = HashInvApp::new();
+            app.state.phase = crate::state::Phase::Running;
+            let (tx, rx) = channel();
+            app.rx = Some(rx);
+            tx.send(Msg::Event(Event::RunFinished {
+                items: 4,
+                bytes: 400,
+                errors: 0,
+                elapsed_ms: 8000,
+                high: 0,
+                medium: 0,
+                low: 0,
+                info: 0,
+                report_dir: "out/reports/R".into(),
+                log_dir: "out/logs/R".into(),
+                cancelled: false,
+            }))
+            .unwrap();
+            app.drain();
+            assert!(app.state.is_running() && !app.state.can_start() && app.rx.is_some());
+            if delivered {
+                tx.send(Msg::Done(Ok(RunSummary::default()))).unwrap();
+            }
+            drop(tx);
+            app.drain();
+            assert!(!app.state.is_running() && app.rx.is_none());
+            assert_eq!(
+                matches!(app.state.phase, crate::state::Phase::Failed(_)),
+                !delivered
+            );
+        }
+    }
 
     #[test]
     fn a_drop_during_a_run_changes_nothing_and_says_so() {

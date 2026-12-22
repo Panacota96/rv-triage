@@ -62,20 +62,19 @@ impl Walker<'_> {
             return Some(join(dir, &e.name));
         }
         if want_dir && let Some(e) = entries.iter().find(same_name) {
-            self.link(group, join(dir, &e.name));
+            self.link(group, join(dir, &e.name), e);
         }
         None
     }
 
-    /// Reports `path` when it is a link standing where a wanted folder should be. An ordinary file is ignored.
-    fn link(&mut self, group: Group, path: String) {
-        if let Err(e) = self.src.stat(&path) {
+    fn link(&mut self, group: Group, path: String, entry: &super::DirEntry) {
+        if entry.is_link {
             self.out.push(Resolved::Unlisted {
                 group,
                 path,
-                error: e.kind(),
-                message: e.to_string(),
-                raw_os_error: e.raw_os_error(),
+                error: io::ErrorKind::InvalidInput,
+                message: super::source::LINK_MESSAGE.into(),
+                raw_os_error: None,
             });
         }
     }
@@ -146,7 +145,9 @@ impl Walker<'_> {
         };
         for e in entries {
             let p = join(dir, &e.name);
-            if e.is_dir {
+            if e.is_link {
+                self.link(group, p, &e);
+            } else if e.is_dir {
                 self.tree(group, &p, depth + 1);
             } else {
                 self.file(group, p);
@@ -171,7 +172,7 @@ impl Walker<'_> {
             if e.is_dir {
                 found.push(p);
             } else {
-                self.link(group, p);
+                self.link(group, p, &e);
             }
         }
         found
@@ -220,7 +221,7 @@ impl Walker<'_> {
                     for prof in profiles {
                         let d = join(&ud, &prof.name);
                         if !prof.is_dir {
-                            self.link(g, d);
+                            self.link(g, d, &prof);
                             continue;
                         }
                         if let Some(entries) = self.list(g, &d) {
@@ -238,7 +239,7 @@ impl Walker<'_> {
                 for prof in profiles {
                     let d = join(&fx, &prof.name);
                     if !prof.is_dir {
-                        self.link(g, d);
+                        self.link(g, d, &prof);
                         continue;
                     }
                     if let Some(entries) = self.list(g, &d) {
@@ -305,6 +306,51 @@ mod tests {
     }
 
     #[test]
+    fn profile_and_task_links_are_reported_without_traversal() {
+        let d = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        touch(outside.path(), "History");
+        touch(outside.path(), "places.sqlite");
+        let tasks = "Windows/System32/Tasks";
+        let dirs = [
+            "Users/ana/AppData/Local/Google/Chrome/User Data",
+            "Users/ana/AppData/Roaming/Mozilla/Firefox/Profiles",
+            tasks,
+        ];
+        for dir in dirs {
+            touch(d.path(), &join(dir, "ordinary"));
+            super::super::source::test_link(&d.path().join(dir).join("linked"), outside.path());
+        }
+        let src = DirectorySource::open(d.path()).unwrap();
+        let all = resolve(&src, &[Group::Browsers, Group::Tasks], &[]);
+        assert_eq!(all.len(), 4, "{all:?}");
+        for dir in dirs {
+            assert!(all.iter().any(|r| matches!(r, Resolved::Unlisted {path,message,..}
+                if path == &join(dir,"linked") && message == "symbolic link or junction, not followed")));
+        }
+        assert!(
+            all.iter()
+                .any(|r| matches!(r, Resolved::File(t) if t.path == join(tasks,"ordinary")))
+        );
+    }
+
+    #[test]
+    fn vanished_file_is_not_a_link() {
+        let d = tempfile::tempdir().unwrap();
+        touch(d.path(), "gone");
+        let src = DirectorySource::open(d.path()).unwrap();
+        let entry = src.list("").unwrap().pop().unwrap();
+        std::fs::remove_file(d.path().join("gone")).unwrap();
+        assert!(!entry.is_link && src.stat("gone").is_err());
+        let mut walker = Walker {
+            src: &src,
+            out: vec![],
+        };
+        walker.link(Group::Browsers, entry.name.clone(), &entry);
+        assert!(walker.out.is_empty());
+    }
+
+    #[test]
     fn links_in_place_of_targets_are_reported_not_hidden() {
         let d = tempfile::tempdir().unwrap();
         let outside = tempfile::tempdir().unwrap();
@@ -321,18 +367,7 @@ mod tests {
             "Unrelated",
         ] {
             let link = d.path().join(rel);
-            #[cfg(windows)]
-            assert!(
-                std::process::Command::new("cmd")
-                    .args(["/c", "mklink", "/J"])
-                    .arg(link.components().collect::<std::path::PathBuf>())
-                    .arg(outside.path())
-                    .status()
-                    .unwrap()
-                    .success()
-            );
-            #[cfg(unix)]
-            std::os::unix::fs::symlink(outside.path(), link).unwrap();
+            super::super::source::test_link(&link, outside.path());
         }
         let s = DirectorySource::open(d.path()).unwrap();
         let all = resolve(&s, &[Group::Hives, Group::Evtx, Group::Prefetch], &[]);
@@ -361,7 +396,7 @@ mod tests {
         );
         // The linked event log is a target, and the copy step refuses it with this reason.
         let e = s.stat(files[0]).unwrap_err();
-        assert_eq!(e.to_string(), "symbolic link or junction, never followed");
+        assert_eq!(e.to_string(), "symbolic link or junction, not followed");
     }
 
     #[test]

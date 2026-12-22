@@ -195,8 +195,10 @@ flowchart LR
   sharing), files with `File::open`; no source implementation opens anything for writing or changes a timestamp
   ([source.rs](../src/core/src/collect/source.rs)). The volatile capture writes nothing to the machine: no files, no
   registry, no ETW or WMI sessions, no services ([volatile.rs](../src/core/src/collect/volatile.rs)).
-- Links are never followed: symbolic links and junctions in a folder source, reparse points on NTFS. A link that
-  stands in place of a wanted file or folder is reported as not collected (`artifact_not_collected`).
+- Folder and live API reads check for symbolic links and junctions, including during fallback from raw NTFS.
+  The raw reader stops at reparse points. Detected links in browser profile positions or under
+  `Windows/System32/Tasks` are reported as not collected (`artifact_not_collected`). Ordinary files under
+  Tasks remain collection targets. Path checks and API opens are separate operations on a changing system.
 - Each file is stat'ed before and after the copy; a change is a `CHANGED_DURING_COPY` finding, not a silent
   difference. The package copy is flushed with `sync_all` and read back.
 - What the tool cannot avoid — its own process, prefetch and Amcache entries, USB device records, the event-log
