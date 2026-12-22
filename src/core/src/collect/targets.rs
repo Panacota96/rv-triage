@@ -52,10 +52,32 @@ impl Walker<'_> {
 
     /// The child of `dir` named `name` (case-insensitive), as stored.
     fn child(&mut self, group: Group, dir: &str, name: &str, want_dir: bool) -> Option<String> {
-        self.list(group, dir)?
-            .into_iter()
-            .find(|e| e.is_dir == want_dir && e.name.eq_ignore_ascii_case(name))
-            .map(|e| join(dir, &e.name))
+        let entries = self.list(group, dir)?;
+        let same_name = |e: &&super::DirEntry| e.name.eq_ignore_ascii_case(name);
+        if let Some(e) = entries
+            .iter()
+            .filter(same_name)
+            .find(|e| e.is_dir == want_dir)
+        {
+            return Some(join(dir, &e.name));
+        }
+        if want_dir && let Some(e) = entries.iter().find(same_name) {
+            self.link(group, join(dir, &e.name));
+        }
+        None
+    }
+
+    /// Reports `path` when it is a link standing where a wanted folder should be. An ordinary file is ignored.
+    fn link(&mut self, group: Group, path: String) {
+        if let Err(e) = self.src.stat(&path) {
+            self.out.push(Resolved::Unlisted {
+                group,
+                path,
+                error: e.kind(),
+                message: e.to_string(),
+                raw_os_error: e.raw_os_error(),
+            });
+        }
     }
 
     /// Follows `a/b/c` case-insensitively from the root (every part a folder).
@@ -139,12 +161,20 @@ impl Walker<'_> {
         let Some(entries) = self.list(group, &users_dir) else {
             return vec![];
         };
-        entries
+        let mut found = vec![];
+        for e in entries
             .into_iter()
-            .filter(|e| e.is_dir && !NOT_PROFILES.iter().any(|n| n.eq_ignore_ascii_case(&e.name)))
+            .filter(|e| !NOT_PROFILES.iter().any(|n| n.eq_ignore_ascii_case(&e.name)))
             .filter(|e| users.is_empty() || users.iter().any(|u| u.eq_ignore_ascii_case(&e.name)))
-            .map(|e| join(&users_dir, &e.name))
-            .collect()
+        {
+            let p = join(&users_dir, &e.name);
+            if e.is_dir {
+                found.push(p);
+            } else {
+                self.link(group, p);
+            }
+        }
+        found
     }
 
     fn hives(&mut self, users: &[String]) {
@@ -187,8 +217,12 @@ impl Walker<'_> {
                 if let Some(ud) = self.walk(g, &p, &chromium)
                     && let Some(profiles) = self.list(g, &ud)
                 {
-                    for prof in profiles.into_iter().filter(|e| e.is_dir) {
+                    for prof in profiles {
                         let d = join(&ud, &prof.name);
+                        if !prof.is_dir {
+                            self.link(g, d);
+                            continue;
+                        }
                         if let Some(entries) = self.list(g, &d) {
                             self.sqlite(g, &d, &entries, "History");
                         }
@@ -201,8 +235,12 @@ impl Walker<'_> {
                 &["AppData", "Roaming", "Mozilla", "Firefox", "Profiles"],
             ) && let Some(profiles) = self.list(g, &fx)
             {
-                for prof in profiles.into_iter().filter(|e| e.is_dir) {
+                for prof in profiles {
                     let d = join(&fx, &prof.name);
+                    if !prof.is_dir {
+                        self.link(g, d);
+                        continue;
+                    }
                     if let Some(entries) = self.list(g, &d) {
                         self.sqlite(g, &d, &entries, "places.sqlite");
                     }
@@ -264,6 +302,66 @@ mod tests {
         let p = root.join(rel);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, b"x").unwrap();
+    }
+
+    #[test]
+    fn links_in_place_of_targets_are_reported_not_hidden() {
+        let d = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        touch(outside.path(), "A.pf");
+        touch(outside.path(), "NTUSER.DAT");
+        touch(d.path(), "Windows/System32/winevt/Logs/System.evtx");
+        touch(d.path(), "Users/ana/NTUSER.DAT");
+        touch(d.path(), "Users/desktop.ini");
+        for rel in [
+            "Windows/Prefetch",
+            "Windows/System32/winevt/Logs/Security.evtx",
+            "Users/ben",
+            "Users/All Users",
+            "Unrelated",
+        ] {
+            let link = d.path().join(rel);
+            #[cfg(windows)]
+            assert!(
+                std::process::Command::new("cmd")
+                    .args(["/c", "mklink", "/J"])
+                    .arg(link.components().collect::<std::path::PathBuf>())
+                    .arg(outside.path())
+                    .status()
+                    .unwrap()
+                    .success()
+            );
+            #[cfg(unix)]
+            std::os::unix::fs::symlink(outside.path(), link).unwrap();
+        }
+        let s = DirectorySource::open(d.path()).unwrap();
+        let all = resolve(&s, &[Group::Hives, Group::Evtx, Group::Prefetch], &[]);
+        let unlisted: Vec<&str> = all
+            .iter()
+            .filter_map(|r| match r {
+                Resolved::Unlisted { path, .. } => Some(path.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(unlisted, ["Users/ben", "Windows/Prefetch"]);
+        let files: Vec<&str> = all
+            .iter()
+            .filter_map(|r| match r {
+                Resolved::File(t) => Some(t.path.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            files,
+            [
+                "Windows/System32/winevt/Logs/Security.evtx",
+                "Windows/System32/winevt/Logs/System.evtx",
+                "Users/ana/NTUSER.DAT"
+            ]
+        );
+        // The linked event log is a target, and the copy step refuses it with this reason.
+        let e = s.stat(files[0]).unwrap_err();
+        assert_eq!(e.to_string(), "symbolic link or junction, never followed");
     }
 
     #[test]

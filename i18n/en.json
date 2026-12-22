@@ -262,6 +262,7 @@
     "sign_pass": "Certificate password",
     "start": "Start collection",
     "cancel": "Cancel",
+    "drop_ignored_running": "Drop ignored because a run is in progress.",
     "cancelling": "Cancelling: finishing the current file, then writing partial reports…",
     "files": "files",
     "elapsed": "Elapsed",
@@ -274,6 +275,7 @@
     "findings": "findings",
     "open_report": "Open statistics report",
     "open_logs": "Open log folder",
+    "worker_interrupted": "The worker stopped unexpectedly. The run folder is incomplete.",
     "warnings": "Warnings",
     "lang_all": "All three (EN + ES + FR)",
     "elevated_ok": "Administrator: locked files are read directly from the NTFS volume",
@@ -361,6 +363,7 @@
       "guide": "Full guide (English)",
       "guide_file": "quick-guide.md",
       "guide_open": "Open the guide",
+      "guide_launch_failed": "Could not launch the guide viewer.",
       "guide_missing": "Not found next to this program (portable copy or developer build): see docs/quick-guide.md in the release zip or the repository.",
       "escape": "Escape also closes this panel."
     },
@@ -548,7 +551,7 @@
         },
         "tsa": {
           "meaning": "Asks an RFC 3161 timestamping authority to timestamp the head of the audit log, after the reports of each file and before the statistics report. This makes a network request from the machine being collected.",
-          "input": "Tick to request it. Clear it when the machine must stay offline; the log can be stamped later with rv-triage timestamp.",
+          "input": "Tick to request it. Clear it when the machine must stay offline; the log can be stamped later with rv-triage timestamp. To skip the update check too, set RV_NO_UPDATE_CHECK=1 before starting the app.",
           "required": "no",
           "default": "Ticked"
         },
@@ -559,7 +562,7 @@
           "default": "http://timestamp.digicert.com"
         },
         "sign_cert": {
-          "meaning": "Your PKCS#12 certificate (.p12 or .pfx): every PDF report is then signed with it.",
+          "meaning": "Your PKCS#12 certificate (.p12 or .pfx): every PDF report is then signed with it. The file must contain an RSA private key.",
           "input": "Type the path or use Browse on Windows.",
           "required": "no",
           "default": "Empty (PDFs not signed)",
@@ -603,9 +606,9 @@
         },
         "warnings": {
           "meaning": "Lists the errors reported during the run, and a timestamp request that failed.",
-          "input": "Click the heading to expand or collapse it when warnings are present.",
+          "input": "Click the heading to collapse or expand the list when warnings are present.",
           "required": "no",
-          "default": "Collapsed"
+          "default": "Expanded"
         },
         "not_collected_only": {
           "meaning": "Shows only the files that could not be collected in the results table. The filter changes the view only.",

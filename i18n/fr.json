@@ -262,6 +262,7 @@
     "sign_pass": "Mot de passe du certificat",
     "start": "Lancer la collecte",
     "cancel": "Annuler",
+    "drop_ignored_running": "Dépôt ignoré : une exécution est en cours.",
     "cancelling": "Annulation : fin du fichier en cours, puis écriture des rapports partiels…",
     "files": "fichiers",
     "elapsed": "Temps écoulé",
@@ -274,6 +275,7 @@
     "findings": "constatations",
     "open_report": "Ouvrir le rapport de statistiques",
     "open_logs": "Ouvrir le dossier des journaux",
+    "worker_interrupted": "Le traitement s’est arrêté de manière inattendue. Le dossier d’exécution est incomplet.",
     "warnings": "Avertissements",
     "lang_all": "Les trois (EN + ES + FR)",
     "elevated_ok": "Administrateur : les fichiers verrouillés sont lus directement sur le volume NTFS",
@@ -361,6 +363,7 @@
       "guide": "Guide complet (français)",
       "guide_file": "quick-guide.fr.md",
       "guide_open": "Ouvrir le guide",
+      "guide_launch_failed": "Impossible de lancer le lecteur du guide.",
       "guide_missing": "Introuvable à côté de ce programme (copie portable ou version de développement) : voir docs/quick-guide.fr.md dans le zip de la version ou le dépôt.",
       "escape": "La touche Échap ferme aussi ce panneau."
     },
@@ -548,7 +551,7 @@
         },
         "tsa": {
           "meaning": "Demande à une autorité d'horodatage RFC 3161 d'horodater la tête du journal d'audit, après les rapports de chaque fichier et avant le rapport de statistiques. Cela envoie une requête réseau depuis la machine collectée.",
-          "input": "Cochez-la pour le demander. Décochez-la si la machine doit rester hors ligne ; le journal peut être horodaté plus tard avec rv-triage timestamp.",
+          "input": "Cochez-la pour le demander. Décochez-la si la machine doit rester hors ligne ; le journal peut être horodaté plus tard avec rv-triage timestamp. Pour éviter aussi la recherche de mises à jour, définissez RV_NO_UPDATE_CHECK=1 avant de lancer l'application.",
           "required": "no",
           "default": "Cochée"
         },
@@ -559,7 +562,7 @@
           "default": "http://timestamp.digicert.com"
         },
         "sign_cert": {
-          "meaning": "Votre certificat PKCS#12 (.p12 ou .pfx) : chaque rapport PDF est alors signé avec lui.",
+          "meaning": "Votre certificat PKCS#12 (.p12 ou .pfx) : chaque rapport PDF est alors signé avec lui. Le fichier doit contenir une clé privée RSA.",
           "input": "Saisissez le chemin ou utilisez Parcourir sous Windows.",
           "required": "no",
           "default": "Vide (PDF non signés)",
@@ -603,9 +606,9 @@
         },
         "warnings": {
           "meaning": "Liste les erreurs signalées pendant l'exécution et une requête d'horodatage qui a échoué.",
-          "input": "Cliquez sur le titre pour déplier ou replier la liste quand il y a des avertissements.",
+          "input": "Cliquez sur le titre pour replier ou déplier la liste lorsque des avertissements sont présents.",
           "required": "no",
-          "default": "Repliée"
+          "default": "Dépliée"
         },
         "not_collected_only": {
           "meaning": "N'affiche dans le tableau des résultats que les fichiers qui n'ont pas pu être collectés. Le filtre ne change que l'affichage.",

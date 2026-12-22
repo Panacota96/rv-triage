@@ -93,9 +93,8 @@ impl Source for DirectorySource {
         for e in std::fs::read_dir(self.full(dir)?)? {
             let e = e?;
             let ft = e.file_type()?;
-            if ft.is_symlink() {
-                continue; // never followed: a link could lead outside the source
-            }
+            // A link is listed but never followed (it could lead outside the source): a wanted file that is a
+            // link is refused by `stat` and reported as not collected, as with a reparse point on NTFS.
             out.push(DirEntry {
                 name: e.file_name().to_string_lossy().into_owned(),
                 is_dir: ft.is_dir(),
@@ -105,6 +104,12 @@ impl Source for DirectorySource {
     }
     fn stat(&self, path: &str) -> io::Result<FileMeta> {
         let m = std::fs::symlink_metadata(self.full(path)?)?;
+        if m.file_type().is_symlink() {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "symbolic link or junction, never followed",
+            ));
+        }
         if !m.is_file() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,

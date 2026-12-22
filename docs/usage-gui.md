@@ -32,6 +32,8 @@ flowchart LR
     D --> T["Tooltips and required marks"]
 ```
 
+While a run is in progress the window ignores dropped files and folders and displays a notice. If the worker stops unexpectedly, the app marks the run as failed. Its folder is incomplete.
+
 ## Workflow
 
 ```mermaid
