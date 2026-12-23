@@ -196,8 +196,9 @@ flowchart LR
   ([source.rs](../src/core/src/collect/source.rs)). The volatile capture writes nothing to the machine: no files, no
   registry, no ETW or WMI sessions, no services ([volatile.rs](../src/core/src/collect/volatile.rs)).
 - Folder and live API reads check for symbolic links and junctions, including during fallback from raw NTFS.
-  The raw reader stops at reparse points. Detected links in browser profile positions or under
-  `Windows/System32/Tasks` are reported as not collected (`artifact_not_collected`). Ordinary files under
+  The raw reader stops at reparse points. A detected link in place of a wanted file or folder (a user or browser
+  profile, an entry under `Windows/System32/Tasks`) and, on an image, a folder behind another reparse point are
+  reported as not collected (`artifact_not_collected`). Ordinary files under
   Tasks remain collection targets. Path checks and API opens are separate operations on a changing system.
 - Each file is stat'ed before and after the copy; a change is a `CHANGED_DURING_COPY` finding, not a silent
   difference. The package copy is flushed with `sync_all` and read back.

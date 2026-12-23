@@ -230,7 +230,8 @@ FILE record header (on disk, before fix-ups)
 Paths are resolved through the `$I30` directory indexes, comparing names case-insensitively with the volume's
 `$UpCase` table (so `Ü`/`ü` fold as Windows folds them, not by ASCII rules). DOS 8.3 aliases are skipped in
 listings; at the root, names starting with `$` in records below 24 are hidden (metafiles) while `$Recycle.Bin` is
-not. The raw reader lists **reparse points** as non-directories. For flagged entries it reads the first
+not. The raw reader never goes through a **reparse point**: links are listed as
+non-directories, and other reparse folders are reported as not collected. For flagged entries it reads the first
 four bytes of `$REPARSE_POINT` to check the name-surrogate bit. This distinguishes junctions and symbolic
 links from WOF, cloud and deduplication data. An unreadable tag alone does not identify a link.
 A failed metadata lookup alone does not identify one either.
