@@ -999,6 +999,9 @@ impl HashInvApp {
         }
         self.help.set_lang(&self.state.ui_lang);
         self.drain();
+        if self.state.clear_stale_run() {
+            self.notice = None;
+        }
         if self.rx.is_some() {
             // Keep polling through RunFinished until Done or disconnect.
             // Keep the elapsed timer moving even when no event arrives (large files).

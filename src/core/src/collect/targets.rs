@@ -285,13 +285,19 @@ pub fn resolve(src: &dyn Source, groups: &[Group], users: &[String]) -> Vec<Reso
             }
         }
     }
-    let key = |r: &Resolved| match r {
-        Resolved::File(t) => (t.group, t.path.to_lowercase()),
-        Resolved::Unlisted { group, path, .. } => (*group, path.to_lowercase()),
-    };
-    w.out.sort_by_key(key);
-    w.out.dedup_by(|a, b| key(a) == key(b));
+    dedup(&mut w.out);
     w.out
+}
+
+/// Sorts the list and removes repeated entries. A folder or link that is not collected never replaces a file
+/// whose name differs only in case (a case-sensitive source can hold both).
+fn dedup(out: &mut Vec<Resolved>) {
+    let key = |r: &Resolved| match r {
+        Resolved::File(t) => (t.group, t.path.to_lowercase(), false),
+        Resolved::Unlisted { group, path, .. } => (*group, path.to_lowercase(), true),
+    };
+    out.sort_by_key(key);
+    out.dedup_by(|a, b| key(a) == key(b));
 }
 
 #[cfg(test)]
@@ -303,6 +309,28 @@ mod tests {
         let p = root.join(rel);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, b"x").unwrap();
+    }
+
+    #[test]
+    fn a_link_never_replaces_a_file_whose_name_differs_in_case() {
+        let file = Resolved::File(Target {
+            group: Group::Tasks,
+            path: "Windows/System32/Tasks/Backup".into(),
+        });
+        let link = Resolved::Unlisted {
+            group: Group::Tasks,
+            path: "Windows/System32/Tasks/backup".into(),
+            error: io::ErrorKind::InvalidInput,
+            message: crate::collect::source::LINK_MESSAGE.into(),
+            raw_os_error: None,
+        };
+        for mut out in [
+            vec![file.clone(), link.clone(), file.clone()],
+            vec![link.clone(), file.clone(), link.clone()],
+        ] {
+            dedup(&mut out);
+            assert_eq!(out, [file.clone(), link.clone()]);
+        }
     }
 
     #[test]

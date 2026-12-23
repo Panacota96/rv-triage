@@ -200,6 +200,8 @@ fn main() {
     s.case_id = "CASE-DEMO-001".into();
     s.set_ui_lang(&ui_lang);
     let cfg = s.to_config().expect("valid settings");
+    // Shown in place of the temporary folder; set before start, since another source clears the run.
+    s.source_path = r"D:\DEMO-VOLUME".into();
     s.start();
     let lock = hold_locked(&volume.join("Windows/System32/winevt/Logs/System.evtx"));
     let cancel = std::sync::atomic::AtomicBool::new(false);
@@ -213,7 +215,6 @@ fn main() {
         }
     }
     s.out_dir = r"E:\rv-out".into();
-    s.source_path = r"D:\DEMO-VOLUME".into();
     let mut app = HashInvApp::from_state(s);
 
     let ctx = egui::Context::default();

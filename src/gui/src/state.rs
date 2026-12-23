@@ -130,6 +130,8 @@ pub struct GuiState {
     pub out_dir: String,
     pub actor: String,
     pub case_id: String,
+    /// The case ID and source path the run on screen was started with.
+    run_identity: (String, String),
     pub phase: Phase,
     pub progress: Progress,
     pub current_item: String,
@@ -171,6 +173,7 @@ impl Default for GuiState {
             out_dir: String::new(),
             actor: actor.clone(),
             case_id: String::new(),
+            run_identity: Default::default(),
             phase: Phase::Idle,
             progress: Progress::default(),
             current_item: String::new(),
@@ -413,7 +416,6 @@ impl GuiState {
         }
         if self.case_id != self.committed.case_id {
             self.committed.case_id = self.case_id.clone();
-            self.clear_run();
             self.note(
                 "ui_case_id_changed",
                 json!({"case_id": self.case_id.trim()}),
@@ -681,6 +683,25 @@ impl GuiState {
         })
     }
 
+    fn identity(&self) -> (String, String) {
+        let source = if self.source_kind == SourceKind::Live {
+            String::new()
+        } else {
+            clean_path(&self.source_path)
+        };
+        (self.case_id.trim().to_string(), source)
+    }
+
+    /// Clears a finished run whose case ID or source is no longer the one in the window. True when it did.
+    pub fn clear_stale_run(&mut self) -> bool {
+        let stale =
+            self.phase != Phase::Idle && !self.is_running() && self.identity() != self.run_identity;
+        if stale {
+            self.clear_run();
+        }
+        stale
+    }
+
     /// Removes everything shown about the last run; its files stay where they were written.
     fn clear_run(&mut self) {
         self.phase = Phase::Idle;
@@ -695,6 +716,7 @@ impl GuiState {
 
     pub fn start(&mut self) {
         self.clear_run();
+        self.run_identity = self.identity();
         self.phase = Phase::Running;
         // Recorded actions now belong to this run's audit log.
         self.ui_actions.clear();
@@ -952,11 +974,17 @@ mod tests {
             |s| s.set_source_kind(SourceKind::Directory),
             |s| {
                 s.source_path = "b.dd".into();
-                s.commit_entries();
+                assert!(
+                    s.clear_stale_run(),
+                    "at once, not when the field loses focus"
+                );
             },
             |s| {
                 s.case_id = "case-b".into();
-                s.commit_entries();
+                assert!(
+                    s.clear_stale_run(),
+                    "at once, not when the field loses focus"
+                );
             },
         ];
         for change in changes {
@@ -990,8 +1018,12 @@ mod tests {
             });
             s.warnings.push("from source A".into());
             assert!(s.outcome.is_some());
+            s.case_id = " ".into();
             s.commit_entries();
-            assert!(s.outcome.is_some(), "nothing changed, nothing is cleared");
+            assert!(
+                !s.clear_stale_run() && s.outcome.is_some(),
+                "nothing changed"
+            );
             change(&mut s);
             assert!(s.outcome.is_none() && s.warnings.is_empty() && s.artifacts.is_empty());
             assert!(s.current_item.is_empty() && s.phase == Phase::Idle && s.copy_done == 0);
