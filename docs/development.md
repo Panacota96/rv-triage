@@ -1,5 +1,7 @@
 # Development, CI/CD and releases
 
+[Trace one result from theory to a core test](architecture.md#developer-walkthrough) · [Theory of operation](theory.md) · [Contributing](../CONTRIBUTING.md)
+
 ## Build and test locally
 
 ```bash
