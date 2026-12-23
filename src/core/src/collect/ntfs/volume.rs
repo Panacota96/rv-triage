@@ -13,7 +13,9 @@
 use crate::collect::{DirEntry, FileMeta};
 use ntfs::indexes::NtfsFileNameIndex;
 use ntfs::structured_values::{NtfsFileAttributeFlags, NtfsFileName, NtfsFileNamespace};
-use ntfs::{Ntfs, NtfsAttributeFlags, NtfsError, NtfsFile, NtfsReadSeek, NtfsTime};
+use ntfs::{
+    Ntfs, NtfsAttributeFlags, NtfsAttributeType, NtfsError, NtfsFile, NtfsReadSeek, NtfsTime,
+};
 use std::io::{self, Read, Seek, SeekFrom};
 use std::sync::{Mutex, MutexGuard};
 
@@ -107,6 +109,22 @@ fn is_reparse(file: &NtfsFile) -> io::Result<bool> {
         .map_err(err)?
         .file_attributes()
         .contains(NtfsFileAttributeFlags::REPARSE_POINT))
+}
+
+// ntfs 0.4 does not expose the index key's reparse tag. Read just the tag from
+// $REPARSE_POINT. Only the name-surrogate bit denotes a link (not WOF, cloud or dedup).
+fn is_link<R: Read + Seek>(file: &NtfsFile, fs: &mut R) -> ntfs::Result<bool> {
+    let mut attrs = file.attributes();
+    while let Some(item) = attrs.next(fs) {
+        let item = item?;
+        let attr = item.to_attribute()?;
+        if attr.ty()? == NtfsAttributeType::ReparsePoint {
+            let mut tag = [0; 4];
+            attr.value(fs)?.read_exact(fs, &mut tag)?;
+            return Ok(u32::from_le_bytes(tag) & 0x2000_0000 != 0);
+        }
+    }
+    Ok(false)
 }
 
 /// The preferred `$FILE_NAME` of a file (the long name, not the 8.3 alias).
@@ -217,12 +235,12 @@ impl<R: Read + Seek> NtfsVolume<R> {
                 ));
             }
             if d.file_record_number() != ROOT_RECORD && is_reparse(&d)? {
-                return Err(unsupported(dir, "reparse point (link), not followed"));
+                return Err(unsupported(dir, "reparse point, not followed"));
             }
             let at_root = d.file_record_number() == ROOT_RECORD;
             let index = d.directory_index(fs).map_err(err)?;
             let mut entries = index.entries();
-            let mut found: Vec<(String, u64, bool)> = vec![];
+            let mut found = vec![];
             while let Some(e) = entries.next(fs) {
                 let e = e.map_err(err)?;
                 let Some(key) = e.key() else { continue };
@@ -241,17 +259,27 @@ impl<R: Read + Seek> NtfsVolume<R> {
                 let reparse = key
                     .file_attributes()
                     .contains(NtfsFileAttributeFlags::REPARSE_POINT);
-                found.push((name, record, key.is_directory() && !reparse));
+                found.push((name, record, key.is_directory(), reparse));
             }
             drop(entries);
             let mut out = Vec::with_capacity(found.len());
-            for (name, record, mut is_dir) in found {
+            for (name, record, mut is_dir, mut reparse) in found {
                 // The index copy of the attributes can lag behind the file record: check folders there too. A
                 // record that cannot be read keeps the index view (one damaged record must not hide a folder).
-                if is_dir && let Ok(f) = ntfs.file(fs, record) {
-                    is_dir = f.is_directory() && !is_reparse(&f).unwrap_or(false);
+                let mut link = false;
+                if (is_dir || reparse)
+                    && let Ok(f) = ntfs.file(fs, record)
+                {
+                    is_dir = f.is_directory();
+                    reparse |= is_reparse(&f).unwrap_or(false);
+                    link = reparse && is_link(&f, fs).unwrap_or(false);
                 }
-                out.push(DirEntry { name, is_dir });
+                out.push(DirEntry {
+                    name,
+                    // Not a link, but not readable here either: listing it fails, and that is reported.
+                    is_dir: is_dir && !link,
+                    is_link: link,
+                });
             }
             Ok(out)
         })

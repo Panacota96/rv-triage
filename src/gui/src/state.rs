@@ -130,6 +130,8 @@ pub struct GuiState {
     pub out_dir: String,
     pub actor: String,
     pub case_id: String,
+    /// The case ID and source path the run on screen was started with.
+    run_identity: (String, String),
     pub phase: Phase,
     pub progress: Progress,
     pub current_item: String,
@@ -171,6 +173,7 @@ impl Default for GuiState {
             out_dir: String::new(),
             actor: actor.clone(),
             case_id: String::new(),
+            run_identity: Default::default(),
             phase: Phase::Idle,
             progress: Progress::default(),
             current_item: String::new(),
@@ -277,6 +280,8 @@ impl GuiState {
     }
 
     fn note_source(&mut self) {
+        // The previous source's run must never be shown under the new one.
+        self.clear_run();
         let path = if self.source_kind == SourceKind::Live {
             Value::Null
         } else {
@@ -290,7 +295,7 @@ impl GuiState {
 
     /// Radio button: the path typed for image/folder is kept when switching kinds.
     pub fn set_source_kind(&mut self, k: SourceKind) {
-        if self.source_kind != k {
+        if self.source_kind != k && !self.is_running() {
             self.source_kind = k;
             self.source_path = clean_path(&self.source_path);
             self.committed.source_path = self.source_path.clone();
@@ -305,7 +310,7 @@ impl GuiState {
         } else {
             clean_path(path)
         };
-        if self.source_kind != k || self.source_path != path {
+        if !self.is_running() && (self.source_kind != k || self.source_path != path) {
             self.source_kind = k;
             self.source_path = path;
             self.committed.source_path = self.source_path.clone();
@@ -382,6 +387,9 @@ impl GuiState {
     /// Audits every text field whose value changed since it was last committed (called when a field loses
     /// focus and before a run starts).
     pub fn commit_entries(&mut self) {
+        if self.is_running() {
+            return;
+        }
         let source = clean_path(&self.source_path);
         if source != self.committed.source_path {
             self.source_path = source.clone();
@@ -675,8 +683,28 @@ impl GuiState {
         })
     }
 
-    pub fn start(&mut self) {
-        self.phase = Phase::Running;
+    fn identity(&self) -> (String, String) {
+        let source = if self.source_kind == SourceKind::Live {
+            String::new()
+        } else {
+            clean_path(&self.source_path)
+        };
+        (self.case_id.trim().to_string(), source)
+    }
+
+    /// Clears a finished run whose case ID or source is no longer the one in the window. True when it did.
+    pub fn clear_stale_run(&mut self) -> bool {
+        let stale =
+            self.phase != Phase::Idle && !self.is_running() && self.identity() != self.run_identity;
+        if stale {
+            self.clear_run();
+        }
+        stale
+    }
+
+    /// Removes everything shown about the last run; its files stay where they were written.
+    fn clear_run(&mut self) {
+        self.phase = Phase::Idle;
         self.progress = Progress::default();
         self.current_item.clear();
         self.warnings.clear();
@@ -684,6 +712,12 @@ impl GuiState {
         self.step = None;
         self.artifacts.clear();
         self.copy_done = 0;
+    }
+
+    pub fn start(&mut self) {
+        self.clear_run();
+        self.run_identity = self.identity();
+        self.phase = Phase::Running;
         // Recorded actions now belong to this run's audit log.
         self.ui_actions.clear();
     }
@@ -930,6 +964,70 @@ mod tests {
 
     fn actions(s: &GuiState) -> Vec<&str> {
         s.ui_actions.iter().map(|(a, _)| a.as_str()).collect()
+    }
+
+    #[test]
+    fn another_source_or_case_never_shows_the_previous_run() {
+        type Change = fn(&mut GuiState);
+        let changes: [Change; 4] = [
+            |s| s.set_source(SourceKind::Image, "b.dd"),
+            |s| s.set_source_kind(SourceKind::Directory),
+            |s| {
+                s.source_path = "b.dd".into();
+                assert!(
+                    s.clear_stale_run(),
+                    "at once, not when the field loses focus"
+                );
+            },
+            |s| {
+                s.case_id = "case-b".into();
+                assert!(
+                    s.clear_stale_run(),
+                    "at once, not when the field loses focus"
+                );
+            },
+        ];
+        for change in changes {
+            let mut s = GuiState::default();
+            s.set_source(SourceKind::Image, "a.dd");
+            s.start();
+            s.set_source(SourceKind::Image, "b.dd");
+            s.set_source_kind(SourceKind::Directory);
+            assert_eq!(s.source_kind, SourceKind::Image);
+            assert_eq!(
+                s.source_path, "a.dd",
+                "the source stays while a run is going"
+            );
+            s.case_id = "typed".into();
+            s.commit_entries();
+            assert!(s.is_running() && s.committed.case_id.is_empty());
+            s.case_id.clear();
+            s.copy_done = 7;
+            s.apply(&Event::RunFinished {
+                items: 4,
+                bytes: 400,
+                errors: 0,
+                elapsed_ms: 8000,
+                high: 0,
+                medium: 0,
+                low: 0,
+                info: 0,
+                report_dir: "out/reports/R".into(),
+                log_dir: "out/logs/R".into(),
+                cancelled: false,
+            });
+            s.warnings.push("from source A".into());
+            assert!(s.outcome.is_some());
+            s.case_id = " ".into();
+            s.commit_entries();
+            assert!(
+                !s.clear_stale_run() && s.outcome.is_some(),
+                "nothing changed"
+            );
+            change(&mut s);
+            assert!(s.outcome.is_none() && s.warnings.is_empty() && s.artifacts.is_empty());
+            assert!(s.current_item.is_empty() && s.phase == Phase::Idle && s.copy_done == 0);
+        }
     }
 
     fn tmp(name: &str) -> PathBuf {

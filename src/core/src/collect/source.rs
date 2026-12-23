@@ -13,6 +13,8 @@ pub struct DirEntry {
     /// The name as stored on the volume (original case).
     pub name: String,
     pub is_dir: bool,
+    /// A name surrogate (symbolic link or junction), never a traversable directory.
+    pub is_link: bool,
 }
 
 /// An open source file and how it is being read.
@@ -43,8 +45,19 @@ pub struct DirectorySource {
     root: PathBuf,
 }
 
+pub(super) const LINK_MESSAGE: &str = "symbolic link or junction, not followed";
+
+fn refuse_link(path: &Path) -> io::Result<()> {
+    if path.symlink_metadata()?.file_type().is_symlink() {
+        return Err(io::Error::new(io::ErrorKind::InvalidInput, LINK_MESSAGE));
+    }
+    Ok(())
+}
+
 impl DirectorySource {
     pub fn open(root: &Path) -> Result<DirectorySource, String> {
+        // The examiner chose this folder: it may be a mount point (an image mounted in a folder). Links below it
+        // are refused.
         if !root.is_dir() {
             return Err(format!("source {} is not a folder", root.display()));
         }
@@ -63,6 +76,7 @@ impl DirectorySource {
                 ));
             }
             p.push(part);
+            refuse_link(&p)?;
         }
         Ok(p)
     }
@@ -93,18 +107,21 @@ impl Source for DirectorySource {
         for e in std::fs::read_dir(self.full(dir)?)? {
             let e = e?;
             let ft = e.file_type()?;
-            if ft.is_symlink() {
-                continue; // never followed: a link could lead outside the source
-            }
+            // A link is listed but never followed (it could lead outside the source): a wanted file that is a
+            // link is refused by `stat` and reported as not collected, as with a reparse point on NTFS.
             out.push(DirEntry {
                 name: e.file_name().to_string_lossy().into_owned(),
                 is_dir: ft.is_dir(),
+                is_link: ft.is_symlink(),
             });
         }
         Ok(out)
     }
     fn stat(&self, path: &str) -> io::Result<FileMeta> {
         let m = std::fs::symlink_metadata(self.full(path)?)?;
+        if m.file_type().is_symlink() {
+            return Err(io::Error::new(io::ErrorKind::InvalidInput, LINK_MESSAGE));
+        }
         if !m.is_file() {
             return Err(io::Error::new(
                 io::ErrorKind::InvalidInput,
@@ -128,8 +145,35 @@ impl Source for DirectorySource {
 }
 
 #[cfg(test)]
+pub(super) fn test_link(link: &Path, target: &Path) {
+    #[cfg(windows)]
+    assert!(
+        std::process::Command::new("cmd")
+            .args(["/c", "mklink", "/J"])
+            .arg(link.components().collect::<std::path::PathBuf>())
+            .arg(target)
+            .status()
+            .unwrap()
+            .success()
+    );
+    #[cfg(unix)]
+    std::os::unix::fs::symlink(target, link).unwrap();
+}
+
+#[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn the_chosen_folder_may_be_a_mount_point() {
+        let d = tempfile::tempdir().unwrap();
+        let real = tempfile::tempdir().unwrap();
+        std::fs::write(real.path().join("file"), b"abc").unwrap();
+        let link = d.path().join("mounted");
+        test_link(&link, real.path());
+        let s = DirectorySource::open(&link).unwrap();
+        assert_eq!(s.stat("file").unwrap().size, 3);
+    }
 
     #[test]
     fn lists_stats_opens_and_refuses_escape() {
@@ -142,7 +186,8 @@ mod tests {
             l,
             vec![DirEntry {
                 name: "Prefetch".into(),
-                is_dir: true
+                is_dir: true,
+                is_link: false,
             }]
         );
         assert_eq!(s.stat("Windows/Prefetch/A.pf").unwrap().size, 3);

@@ -34,6 +34,8 @@ flowchart LR
     D --> T["Infobulles et marques des champs obligatoires"]
 ```
 
+Pendant une exécution, la fenêtre ignore les fichiers et dossiers déposés et affiche un avis. Si le traitement s'arrête de façon inattendue, l'application marque l'exécution comme échouée. Son dossier est incomplet.
+
 ## Déroulement
 
 ```mermaid

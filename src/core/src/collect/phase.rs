@@ -347,7 +347,11 @@ pub fn collect_phase(
                     group,
                     source_display: super::display_path(&src.display_prefix(), &path),
                     source_path: path,
-                    reason: format!("folder not listed: {}", message),
+                    reason: if message == super::source::LINK_MESSAGE {
+                        message.clone()
+                    } else {
+                        format!("folder not listed: {}", message)
+                    },
                     finding: not_collected_finding(error, raw_os_error, &message, elevated, live),
                 };
                 r.not_collected_seq.push(record_not_collected(log, &n)?);

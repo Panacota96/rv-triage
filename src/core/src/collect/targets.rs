@@ -52,10 +52,31 @@ impl Walker<'_> {
 
     /// The child of `dir` named `name` (case-insensitive), as stored.
     fn child(&mut self, group: Group, dir: &str, name: &str, want_dir: bool) -> Option<String> {
-        self.list(group, dir)?
-            .into_iter()
-            .find(|e| e.is_dir == want_dir && e.name.eq_ignore_ascii_case(name))
-            .map(|e| join(dir, &e.name))
+        let entries = self.list(group, dir)?;
+        let same_name = |e: &&super::DirEntry| e.name.eq_ignore_ascii_case(name);
+        if let Some(e) = entries
+            .iter()
+            .filter(same_name)
+            .find(|e| e.is_dir == want_dir)
+        {
+            return Some(join(dir, &e.name));
+        }
+        if want_dir && let Some(e) = entries.iter().find(same_name) {
+            self.link(group, join(dir, &e.name), e);
+        }
+        None
+    }
+
+    fn link(&mut self, group: Group, path: String, entry: &super::DirEntry) {
+        if entry.is_link {
+            self.out.push(Resolved::Unlisted {
+                group,
+                path,
+                error: io::ErrorKind::InvalidInput,
+                message: super::source::LINK_MESSAGE.into(),
+                raw_os_error: None,
+            });
+        }
     }
 
     /// Follows `a/b/c` case-insensitively from the root (every part a folder).
@@ -124,7 +145,9 @@ impl Walker<'_> {
         };
         for e in entries {
             let p = join(dir, &e.name);
-            if e.is_dir {
+            if e.is_link {
+                self.link(group, p, &e);
+            } else if e.is_dir {
                 self.tree(group, &p, depth + 1);
             } else {
                 self.file(group, p);
@@ -139,12 +162,20 @@ impl Walker<'_> {
         let Some(entries) = self.list(group, &users_dir) else {
             return vec![];
         };
-        entries
+        let mut found = vec![];
+        for e in entries
             .into_iter()
-            .filter(|e| e.is_dir && !NOT_PROFILES.iter().any(|n| n.eq_ignore_ascii_case(&e.name)))
+            .filter(|e| !NOT_PROFILES.iter().any(|n| n.eq_ignore_ascii_case(&e.name)))
             .filter(|e| users.is_empty() || users.iter().any(|u| u.eq_ignore_ascii_case(&e.name)))
-            .map(|e| join(&users_dir, &e.name))
-            .collect()
+        {
+            let p = join(&users_dir, &e.name);
+            if e.is_dir {
+                found.push(p);
+            } else {
+                self.link(group, p, &e);
+            }
+        }
+        found
     }
 
     fn hives(&mut self, users: &[String]) {
@@ -187,8 +218,12 @@ impl Walker<'_> {
                 if let Some(ud) = self.walk(g, &p, &chromium)
                     && let Some(profiles) = self.list(g, &ud)
                 {
-                    for prof in profiles.into_iter().filter(|e| e.is_dir) {
+                    for prof in profiles {
                         let d = join(&ud, &prof.name);
+                        if !prof.is_dir {
+                            self.link(g, d, &prof);
+                            continue;
+                        }
                         if let Some(entries) = self.list(g, &d) {
                             self.sqlite(g, &d, &entries, "History");
                         }
@@ -201,8 +236,12 @@ impl Walker<'_> {
                 &["AppData", "Roaming", "Mozilla", "Firefox", "Profiles"],
             ) && let Some(profiles) = self.list(g, &fx)
             {
-                for prof in profiles.into_iter().filter(|e| e.is_dir) {
+                for prof in profiles {
                     let d = join(&fx, &prof.name);
+                    if !prof.is_dir {
+                        self.link(g, d, &prof);
+                        continue;
+                    }
                     if let Some(entries) = self.list(g, &d) {
                         self.sqlite(g, &d, &entries, "places.sqlite");
                     }
@@ -246,13 +285,19 @@ pub fn resolve(src: &dyn Source, groups: &[Group], users: &[String]) -> Vec<Reso
             }
         }
     }
-    let key = |r: &Resolved| match r {
-        Resolved::File(t) => (t.group, t.path.to_lowercase()),
-        Resolved::Unlisted { group, path, .. } => (*group, path.to_lowercase()),
-    };
-    w.out.sort_by_key(key);
-    w.out.dedup_by(|a, b| key(a) == key(b));
+    dedup(&mut w.out);
     w.out
+}
+
+/// Sorts the list and removes repeated entries. A folder or link that is not collected never replaces a file
+/// whose name differs only in case (a case-sensitive source can hold both).
+fn dedup(out: &mut Vec<Resolved>) {
+    let key = |r: &Resolved| match r {
+        Resolved::File(t) => (t.group, t.path.to_lowercase(), false),
+        Resolved::Unlisted { group, path, .. } => (*group, path.to_lowercase(), true),
+    };
+    out.sort_by_key(key);
+    out.dedup_by(|a, b| key(a) == key(b));
 }
 
 #[cfg(test)]
@@ -264,6 +309,122 @@ mod tests {
         let p = root.join(rel);
         std::fs::create_dir_all(p.parent().unwrap()).unwrap();
         std::fs::write(p, b"x").unwrap();
+    }
+
+    #[test]
+    fn a_link_never_replaces_a_file_whose_name_differs_in_case() {
+        let file = Resolved::File(Target {
+            group: Group::Tasks,
+            path: "Windows/System32/Tasks/Backup".into(),
+        });
+        let link = Resolved::Unlisted {
+            group: Group::Tasks,
+            path: "Windows/System32/Tasks/backup".into(),
+            error: io::ErrorKind::InvalidInput,
+            message: crate::collect::source::LINK_MESSAGE.into(),
+            raw_os_error: None,
+        };
+        for mut out in [
+            vec![file.clone(), link.clone(), file.clone()],
+            vec![link.clone(), file.clone(), link.clone()],
+        ] {
+            dedup(&mut out);
+            assert_eq!(out, [file.clone(), link.clone()]);
+        }
+    }
+
+    #[test]
+    fn profile_and_task_links_are_reported_without_traversal() {
+        let d = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        touch(outside.path(), "History");
+        touch(outside.path(), "places.sqlite");
+        let tasks = "Windows/System32/Tasks";
+        let dirs = [
+            "Users/ana/AppData/Local/Google/Chrome/User Data",
+            "Users/ana/AppData/Roaming/Mozilla/Firefox/Profiles",
+            tasks,
+        ];
+        for dir in dirs {
+            touch(d.path(), &join(dir, "ordinary"));
+            super::super::source::test_link(&d.path().join(dir).join("linked"), outside.path());
+        }
+        let src = DirectorySource::open(d.path()).unwrap();
+        let all = resolve(&src, &[Group::Browsers, Group::Tasks], &[]);
+        assert_eq!(all.len(), 4, "{all:?}");
+        for dir in dirs {
+            assert!(all.iter().any(|r| matches!(r, Resolved::Unlisted {path,message,..}
+                if path == &join(dir,"linked") && message == "symbolic link or junction, not followed")));
+        }
+        assert!(
+            all.iter()
+                .any(|r| matches!(r, Resolved::File(t) if t.path == join(tasks,"ordinary")))
+        );
+    }
+
+    #[test]
+    fn vanished_file_is_not_a_link() {
+        let d = tempfile::tempdir().unwrap();
+        touch(d.path(), "gone");
+        let src = DirectorySource::open(d.path()).unwrap();
+        let entry = src.list("").unwrap().pop().unwrap();
+        std::fs::remove_file(d.path().join("gone")).unwrap();
+        assert!(!entry.is_link && src.stat("gone").is_err());
+        let mut walker = Walker {
+            src: &src,
+            out: vec![],
+        };
+        walker.link(Group::Browsers, entry.name.clone(), &entry);
+        assert!(walker.out.is_empty());
+    }
+
+    #[test]
+    fn links_in_place_of_targets_are_reported_not_hidden() {
+        let d = tempfile::tempdir().unwrap();
+        let outside = tempfile::tempdir().unwrap();
+        touch(outside.path(), "A.pf");
+        touch(outside.path(), "NTUSER.DAT");
+        touch(d.path(), "Windows/System32/winevt/Logs/System.evtx");
+        touch(d.path(), "Users/ana/NTUSER.DAT");
+        touch(d.path(), "Users/desktop.ini");
+        for rel in [
+            "Windows/Prefetch",
+            "Windows/System32/winevt/Logs/Security.evtx",
+            "Users/ben",
+            "Users/All Users",
+            "Unrelated",
+        ] {
+            let link = d.path().join(rel);
+            super::super::source::test_link(&link, outside.path());
+        }
+        let s = DirectorySource::open(d.path()).unwrap();
+        let all = resolve(&s, &[Group::Hives, Group::Evtx, Group::Prefetch], &[]);
+        let unlisted: Vec<&str> = all
+            .iter()
+            .filter_map(|r| match r {
+                Resolved::Unlisted { path, .. } => Some(path.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(unlisted, ["Users/ben", "Windows/Prefetch"]);
+        let files: Vec<&str> = all
+            .iter()
+            .filter_map(|r| match r {
+                Resolved::File(t) => Some(t.path.as_str()),
+                _ => None,
+            })
+            .collect();
+        assert_eq!(
+            files,
+            [
+                "Windows/System32/winevt/Logs/Security.evtx",
+                "Windows/System32/winevt/Logs/System.evtx",
+                "Users/ana/NTUSER.DAT"
+            ]
+        );
+        // The linked event log is a target, and the copy step refuses it with this reason.
+        let e = s.stat(files[0]).unwrap_err();
+        assert_eq!(e.to_string(), "symbolic link or junction, not followed");
     }
 
     #[test]

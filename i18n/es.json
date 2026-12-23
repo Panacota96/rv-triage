@@ -262,6 +262,7 @@
     "sign_pass": "Contraseña del certificado",
     "start": "Iniciar recolección",
     "cancel": "Cancelar",
+    "drop_ignored_running": "Se ignoró lo que soltó porque hay una ejecución en curso.",
     "cancelling": "Cancelando: se termina el archivo en curso y luego se escriben los informes parciales…",
     "files": "archivos",
     "elapsed": "Tiempo transcurrido",
@@ -274,6 +275,7 @@
     "findings": "hallazgos",
     "open_report": "Abrir informe de estadísticas",
     "open_logs": "Abrir carpeta de logs",
+    "worker_interrupted": "El proceso se detuvo de forma inesperada. La carpeta de la ejecución está incompleta.",
     "warnings": "Advertencias",
     "lang_all": "Los tres (EN + ES + FR)",
     "elevated_ok": "Administrador: los archivos bloqueados se leen directamente del volumen NTFS",
@@ -361,6 +363,7 @@
       "guide": "Guía completa (español)",
       "guide_file": "quick-guide.es.md",
       "guide_open": "Abrir la guía",
+      "guide_launch_failed": "No se pudo iniciar el visor de la guía.",
       "guide_missing": "No se encuentra junto a este programa (copia portátil o compilación de desarrollo): vea docs/quick-guide.es.md en el zip de la versión o en el repositorio.",
       "escape": "La tecla Escape también cierra este panel."
     },
@@ -548,7 +551,7 @@
         },
         "tsa": {
           "meaning": "Pide a una autoridad de sellado de tiempo RFC 3161 que selle la cabeza del log de auditoría, después de los informes de cada archivo y antes del informe de estadísticas. Esto hace una petición de red desde el equipo que se recolecta.",
-          "input": "Márquelo para pedirlo. Desmárquelo si el equipo debe quedar sin conexión; el log se puede sellar después con rv-triage timestamp.",
+          "input": "Márquelo para pedirlo. Desmárquelo si el equipo debe quedar sin conexión; el log se puede sellar después con rv-triage timestamp. Para evitar también la búsqueda de actualizaciones, defina RV_NO_UPDATE_CHECK=1 antes de iniciar la aplicación.",
           "required": "no",
           "default": "Marcada"
         },
@@ -559,7 +562,7 @@
           "default": "http://timestamp.digicert.com"
         },
         "sign_cert": {
-          "meaning": "Su certificado PKCS#12 (.p12 o .pfx): con él se firma cada informe PDF.",
+          "meaning": "Su certificado PKCS#12 (.p12 o .pfx): con él se firma cada informe PDF. El archivo debe contener una clave privada RSA.",
           "input": "Escriba la ruta o use Examinar en Windows.",
           "required": "no",
           "default": "Vacío (PDF sin firmar)",
@@ -603,9 +606,9 @@
         },
         "warnings": {
           "meaning": "Lista los errores informados durante la ejecución y una petición de sello de tiempo que falló.",
-          "input": "Haga clic en el título para desplegarla o plegarla cuando haya advertencias.",
+          "input": "Haga clic en el encabezado para plegar o desplegar la lista cuando haya advertencias.",
           "required": "no",
-          "default": "Plegada"
+          "default": "Desplegada"
         },
         "not_collected_only": {
           "meaning": "Muestra en la tabla de resultados solo los archivos que no se pudieron recolectar. El filtro solo cambia la vista.",

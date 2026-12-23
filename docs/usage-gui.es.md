@@ -34,6 +34,8 @@ flowchart LR
     D --> T["Descripciones emergentes y marcas de obligatorio"]
 ```
 
+Durante una ejecución, la ventana ignora los archivos y carpetas que se suelten en ella y muestra un aviso. Si el proceso de trabajo se detiene de forma inesperada, la aplicación marca la ejecución como fallida. Su carpeta está incompleta.
+
 ## Flujo de trabajo
 
 ```mermaid

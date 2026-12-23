@@ -103,12 +103,64 @@ fn lists_with_case_preserved_and_hides_metafiles() {
 }
 
 #[test]
+fn live_fallback_refuses_links_but_reads_regular_files() {
+    let (d, p) = windows();
+    let outside = tempfile::tempdir().unwrap();
+    std::fs::write(outside.path().join("file"), b"outside").unwrap();
+    std::fs::write(d.path().join("ordinary"), b"inside").unwrap();
+    crate::collect::source::test_link(&d.path().join("linked"), outside.path());
+    let live = LiveRaw {
+        vol: open_raw_device(File::open(p).unwrap(), "fixture").unwrap(),
+        api: DirectorySource::open(d.path()).unwrap(),
+        drive: "C:".into(),
+    };
+    assert_eq!(live.open("ordinary").unwrap().method, ReadMethod::Api);
+    assert!(live.list("linked").is_err());
+    for path in ["linked", "linked/file"] {
+        assert!(live.stat(path).is_err());
+        assert!(live.open(path).is_err());
+    }
+}
+
+#[test]
+fn non_link_reparse_tags_are_not_reported_as_links() {
+    let mut bytes = fixture("ntfs-windows.img.gz");
+    // Replace the fixture's mount-point tag in both the record and the index.
+    let mount = 0xa000_0003u32.to_le_bytes();
+    let offsets: Vec<_> = bytes
+        .windows(4)
+        .enumerate()
+        .filter_map(|(i, w)| (w == mount).then_some(i))
+        .collect();
+    assert_eq!(offsets.len(), 2);
+    for tag in [0x8000_0017u32, 0x9000_001a, 0x8000_0013] {
+        // WOF, cloud, dedup
+        for &i in &offsets {
+            bytes[i..i + 4].copy_from_slice(&tag.to_le_bytes());
+        }
+        let vol = NtfsVolume::new(Cursor::new(&bytes)).unwrap();
+        let entries = vol.list("Users/ana/AppData/Local").unwrap();
+        let entry = entries
+            .iter()
+            .find(|e| e.name == "Application Data")
+            .unwrap();
+        // Kept as a folder, so that a wanted one is reported as not listed instead of disappearing.
+        assert!(!entry.is_link && entry.is_dir);
+        let e = vol
+            .list("Users/ana/AppData/Local/Application Data")
+            .unwrap_err();
+        assert!(e.to_string().contains("not followed"), "{e}");
+    }
+}
+
+#[test]
 fn junctions_are_files_and_never_followed() {
     let (_d, p) = windows();
     let s = open_image(&p).unwrap();
     let l = s.list("Users/ana/AppData/Local").unwrap();
     let j = l.iter().find(|e| e.name == "Application Data").unwrap();
     assert!(!j.is_dir);
+    assert!(j.is_link);
     assert!(l.iter().find(|e| e.name == "Microsoft").unwrap().is_dir);
     assert!(s.list("Users/ana/AppData/Local/Application Data").is_err());
     let e = s

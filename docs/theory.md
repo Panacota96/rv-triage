@@ -230,8 +230,13 @@ FILE record header (on disk, before fix-ups)
 Paths are resolved through the `$I30` directory indexes, comparing names case-insensitively with the volume's
 `$UpCase` table (so `Ü`/`ü` fold as Windows folds them, not by ASCII rules). DOS 8.3 aliases are skipped in
 listings; at the root, names starting with `$` in records below 24 are hidden (metafiles) while `$Recycle.Bin` is
-not. A **reparse point** (junction, symbolic link, cloud placeholder) is never traversed and is listed as a file;
-the synthetic test volume contains the junction `Users/ana/AppData/Local/Application Data` to prove it
+not. The raw reader never goes through a **reparse point**: links are listed as
+non-directories, and other reparse folders are reported as not collected. For flagged entries it reads the first
+four bytes of `$REPARSE_POINT` to check the name-surrogate bit. This distinguishes junctions and symbolic
+links from WOF, cloud and deduplication data. An unreadable tag alone does not identify a link.
+A failed metadata lookup alone does not identify one either.
+
+The synthetic test volume contains the junction `Users/ana/AppData/Local/Application Data` to prove it
 (`junctions_are_files_and_never_followed`).
 
 ## B5 Timestamps: $STANDARD_INFORMATION versus $FILE_NAME
@@ -285,7 +290,7 @@ zeros, `tail`). `FileMeta.sparse` records the flag. The package holds the logica
 | Directory | not a file | — |
 
 On an **image** these files become `NOT_COLLECTED_ERROR` with the reason (`… NTFS-compressed (LZNT1) data (raw NTFS
-read not supported)`). On a **live elevated** run, `LiveRaw` falls back to the file API **for that file**: Windows
+read not supported)`). On a **live elevated** run, `LiveRaw` falls back to the file API **for that file**. The API checks each volume path component for links before opening the file. Windows
 decompresses and decrypts what the account may read, and the method is `api` in the manifest. A panic of the parser
 on inconsistent metadata (a live volume changes under the reader) is caught and becomes an `InvalidData` error for
 that call.
