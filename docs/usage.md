@@ -167,8 +167,9 @@ python tests\verify_chain.py F:\incoming\triage\logs\20261115T161524Z-d85cae   #
 
 `outputs:` covers every packaged file, both manifests, every report, `hashes.csv` and `environment.json`. A file
 changed, removed or replaced since the collection makes the run `BROKEN` (exit 3) and is named. The `truncation:`
-line says what vouches for the length of the log: with a timestamp, the entries up to the stamped one; without one,
-nothing (stamp it now with `rv-triage timestamp <log folder>` and keep the audit head from your notes).
+line says what vouches for the length of the log: with a timestamp and `--tsa-ca <CA bundle>`, the entries up to the stamped
+one; without the bundle, `truncation not excluded`, because anyone can make a timestamp; without a timestamp, nothing
+(stamp it now with `rv-triage timestamp <log folder>` and keep the audit head from your notes).
 
 Then register the package in the case folder with **rv-hashinv** (the intake tool), which gives each file an
 evidence id:

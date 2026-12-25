@@ -152,7 +152,8 @@ CHECKS:
     still contain the entry covered by its RFC 3161 timestamp (covers_seq) and, for a run inside
     a case folder (<CASE>/runs/<TOOL>/<RUN-ID>/logs), end with the audit head that the case log
     recorded at run_finished (only timestamp_obtained may follow). Entries after the last
-    anchored one are listed as not provable; with neither record the output says
+    anchored one are listed as not provable. A timestamp counts only with --tsa-ca, because anyone
+    can make one: without it the output says \"truncation not excluded\"; with neither record it says
     \"truncation not detectable without a timestamp or case record\";
   - recorded outputs: every file the log says the run wrote (package files and manifests,
     item reports, statistics, hashes.csv, environment.json) is re-hashed with each algorithm recorded and compared; the
@@ -923,6 +924,7 @@ fn timestamp(log: PathBuf, tsa_url: String, actor: Option<String>) -> u8 {
     } else {
         log
     };
+    let dir = audit::log_dir(&dir);
     if !dir.join("audit.jsonl").is_file() {
         eprintln!(
             "error: no audit log at {}: nothing to timestamp",

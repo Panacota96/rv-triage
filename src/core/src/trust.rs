@@ -300,7 +300,7 @@ pub fn timestamp_head(
     verify_token(&der, &digest, None)
         .map_err(|e| format!("the token from {} does not verify: {}", url, e))?;
     let file = format!("timestamp-{:05}.tsr", seq);
-    std::fs::write(log_dir.join(&file), &der).map_err(|e| e.to_string())?;
+    write_token_file(log_dir, &file, &der)?;
     let ts = Timestamp {
         tsa: url.into(),
         gen_time,
@@ -311,9 +311,20 @@ pub fn timestamp_head(
     };
     let mut text = serde_json::to_string_pretty(&ts.to_json()).expect("json");
     text.push('\n');
-    std::fs::write(log_dir.join(format!("timestamp-{:05}.json", seq)), text)
-        .map_err(|e| e.to_string())?;
+    write_token_file(
+        log_dir,
+        &format!("timestamp-{:05}.json", seq),
+        text.as_bytes(),
+    )?;
     Ok(ts)
+}
+
+/// Writes a token file beside its place and puts it there. A link at that place is refused, never written through.
+fn write_token_file(log_dir: &Path, name: &str, bytes: &[u8]) -> Result<(), String> {
+    let tag = std::process::id().to_string();
+    crate::case::Staged::new(log_dir.join(name), bytes, &tag)
+        .and_then(|s| s.commit())
+        .map_err(|e| e.to_string())
 }
 
 /// Checks the RFC 3161 tokens of the audit log at `audit_path` (see [`verify_timestamps_with`]) without trust
@@ -1519,6 +1530,25 @@ mod tests {
         assert!(parse_response(b"garbage", &[0u8; 32], None).is_err());
         assert!(request_timestamp(&[0u8; 32], "file:///etc/passwd").is_err());
         assert!(request_timestamp(&[0u8; 32], "http://127.0.0.1:9/tsr").is_err());
+    }
+
+    #[test]
+    fn a_token_is_not_written_through_a_link() {
+        let d = tempfile::tempdir().unwrap();
+        let (logs, target) = (d.path().join("logs"), d.path().join("elsewhere"));
+        std::fs::create_dir(&logs).unwrap();
+        let name = "timestamp-00003.tsr";
+        write_token_file(&logs, name, b"first").unwrap();
+        // The file of an attempt that did not finish is replaced.
+        write_token_file(&logs, name, b"token").unwrap();
+        assert_eq!(std::fs::read(logs.join(name)).unwrap(), b"token");
+        assert_eq!(std::fs::read_dir(&logs).unwrap().count(), 1);
+        std::fs::remove_file(logs.join(name)).unwrap();
+        std::fs::write(&target, "evidence").unwrap();
+        if crate::casepath::tests::link_file(&target, &logs.join(name)) {
+            assert!(write_token_file(&logs, name, b"token").is_err());
+            assert_eq!(std::fs::read(&target).unwrap(), b"evidence");
+        }
     }
 
     #[test]

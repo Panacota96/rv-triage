@@ -332,6 +332,19 @@ pub(crate) mod tests {
         std::os::unix::fs::symlink(target, link).unwrap();
     }
 
+    /// A link to a file; false when Windows gives no right to make one (its CI has it).
+    pub(crate) fn link_file(target: &Path, link: &Path) -> bool {
+        #[cfg(windows)]
+        let made = std::os::windows::fs::symlink_file(target, link);
+        #[cfg(not(windows))]
+        let made = std::os::unix::fs::symlink(target, link);
+        if let Err(e) = &made {
+            assert!(std::env::var_os("CI").is_none(), "{e}");
+            eprintln!("not checked here: no right to create symbolic links ({e})");
+        }
+        made.is_ok()
+    }
+
     /// Needs the right to create symbolic links (an administrator, or developer mode): the Windows CI has it.
     #[cfg(windows)]
     #[test]

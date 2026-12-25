@@ -307,7 +307,7 @@ que la carpeta no es una carpeta de caso (no hay `case.json`).
    ```text
    OK  85 entries, chain intact: triage\logs\20261201T165637Z-363cd9\audit.jsonl
        timestamp 2026-12-01T16:56:58Z by http://timestamp.digicert.com covers entry #84: TSA signature valid (signer: CN=DigiCert SHA256 RSA4096 Timestamp Responder 2026 1,O=DigiCert\, Inc.,C=US); chain not checked (pass --tsa-ca <CA bundle> to validate it)
-       truncation: entries up to #84 are anchored by the RFC 3161 timestamp (timestamp-00084.json); 1 entry after it (timestamp_obtained) cannot be proven complete
+       truncation not excluded: the timestamp's authority was not checked against a trusted list (use --tsa-ca)
        outputs: 151 verified of 152 recorded (sha256), 1 skipped
        not re-hashed: logs/timestamp-00084.tsr (RFC 3161 token: checked by the timestamp verification)
    ```

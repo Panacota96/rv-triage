@@ -37,8 +37,8 @@ pub const STALE_LOCK: Duration = Duration::from_secs(600);
 /// How long a tool waits for another tool's lock before giving up.
 pub const LOCK_WAIT: Duration = Duration::from_secs(30);
 
-/// What a tool does with the case registry. The reference (rv-triage) is the intake tool; tools scaffolded
-/// from it are analysis tools (`CASE_ROLE` in lib.rs and `case_role` in .forge.json).
+/// What a tool does with the case registry. The reference tool is the intake tool; tools scaffolded from it are
+/// analysis tools (`CASE_ROLE` in lib.rs and `case_role` in .forge.json).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CaseRole {
@@ -309,13 +309,13 @@ fn case_log_exists(path: &Path) -> Result<bool, CaseError> {
 
 /// New content of a case file, written beside it. `commit` puts it in place of the old file: a hard link to the old
 /// file keeps the old content. Not committed = removed.
-struct Staged {
+pub(crate) struct Staged {
     tmp: PathBuf,
     path: PathBuf,
 }
 
 impl Staged {
-    fn new(path: PathBuf, bytes: &[u8], run_id: &str) -> Result<Staged, CaseError> {
+    pub(crate) fn new(path: PathBuf, bytes: &[u8], run_id: &str) -> Result<Staged, CaseError> {
         case_file_exists(&path)?;
         let name = path.file_name().unwrap_or_default().to_string_lossy();
         let tmp = path.with_file_name(format!(".{name}.{run_id}.tmp"));
@@ -331,7 +331,7 @@ impl Staged {
         Ok(staged)
     }
 
-    fn commit(self) -> Result<(), CaseError> {
+    pub(crate) fn commit(self) -> Result<(), CaseError> {
         let started = Instant::now();
         loop {
             match std::fs::rename(&self.tmp, &self.path) {

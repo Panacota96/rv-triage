@@ -171,7 +171,8 @@ python tests\verify_chain.py F:\incoming\triage\logs\20261115T161524Z-d85cae   #
 
 `outputs:` cubre cada archivo empaquetado, ambos manifiestos, cada informe, `hashes.csv` y `environment.json`. Un
 archivo cambiado, quitado o reemplazado desde la recolección deja la ejecución `BROKEN` (salida 3) y se nombra. La
-línea `truncation:` dice qué garantiza la longitud del log: con sello de tiempo, las entradas hasta la sellada; sin él,
+línea `truncation:` dice qué garantiza la longitud del log: con sello de tiempo y `--tsa-ca <archivo de CA>`, las entradas
+hasta la sellada; sin ese archivo, `truncation not excluded`, porque cualquiera puede hacer un sello; sin sello,
 nada (séllelo ahora con `rv-triage timestamp <log folder>` y conserve la audit head de sus notas).
 
 Luego registre el paquete en la carpeta del caso con **rv-hashinv** (la herramienta de ingreso), que da a cada archivo

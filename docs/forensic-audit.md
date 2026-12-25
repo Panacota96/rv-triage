@@ -128,7 +128,7 @@ sequenceDiagram
 - The token is stored next to the log: `timestamp-<N>.tsr` (DER) and `timestamp-<N>.json`.
 - The TSA receives the chain head itself (already a SHA-256 digest) as the message imprint; nothing else.
 - `verify-log` checks each token: imprint = stored head, entry `#N` still exists with that hash, and the TSA's CMS
-  signature. The TSA certificate chain is validated only with `verify-log --tsa-ca <CA bundle>`; revocation is
+  signature. The TSA certificate chain is validated only with `--tsa-ca <CA bundle>` (`verify-log` and `verify-case`); revocation is
   never checked (establish it from CRL/OCSP evidence covering genTime).
 - **Limitation:** a timestamp proves the log existed at that time, not that its content is true, and not that the
   package matches the machine as it was (`TIMESTAMP_PROVES_EXISTENCE_ONLY`).

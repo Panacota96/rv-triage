@@ -172,8 +172,9 @@ python tests\verify_chain.py F:\incoming\triage\logs\20261115T161524Z-d85cae   #
 
 `outputs:` couvre chaque fichier empaqueté, les deux manifestes, chaque rapport, `hashes.csv` et `environment.json`.
 Un fichier modifié, retiré ou remplacé depuis la collecte rend l'exécution `BROKEN` (sortie 3) et est nommé. La ligne
-`truncation:` dit ce qui garantit la longueur du journal : avec un horodatage, les entrées jusqu'à celle qui est
-horodatée ; sans lui, rien (horodatez-le maintenant avec `rv-triage timestamp <log folder>` et gardez l'audit head de
+`truncation:` dit ce qui garantit la longueur du journal : avec un horodatage et `--tsa-ca <fichier de CA>`, les
+entrées jusqu'à celle qui est horodatée ; sans ce fichier, `truncation not excluded`, car n'importe qui peut produire un
+horodatage ; sans horodatage, rien (horodatez-le maintenant avec `rv-triage timestamp <log folder>` et gardez l'audit head de
 vos notes).
 
 Enregistrez ensuite le paquet dans le dossier de l'affaire avec **rv-hashinv** (l'outil d'enregistrement), qui donne à
