@@ -58,6 +58,7 @@ flowchart LR
     L["audit.jsonl<br/>entries #1 … #N"] --> V{"verify-log"}
     T["timestamp-K.json + .tsr<br/>covers_seq K, head = hash of #K"] --> V
     V -->|"#K missing, or another hash"| B["BROKEN: truncated (exit 3)"]
+    V -->|"no entries"| B
     V -->|"the records agree"| O["OK + which entries are anchored"]
     V -->|"no timestamp"| N["OK + 'truncation not detectable<br/>without a timestamp or case record'"]
 ```
@@ -220,3 +221,10 @@ sources (see [admissibility.md §6.1](admissibility.md#61-isoiec-270372012--iden
 | Live acquisition / volatile data (acquisition clauses, see admissibility §8) | Volatile first; the tool's footprint documented; `system.json` records host clock, time zone, boot time and elevation |
 | Preservation | Read-only sources; digests taken during the copy and on the re-read; package and reports hashed in the log |
 | Documentation / chain of custody | Manifest, hash register, reports, custody forms and the log folder form the record of the collection |
+
+## Trust in timestamps
+
+A timestamp anchors entries only with `--tsa-ca <CA bundle>` (`verify-log` and `verify-case`): anyone can make a token
+with a certificate of their own, so without a trusted list the output says `truncation not excluded`. A token whose
+signature does not verify when it arrives is not kept; the timestamp stays pending. Only RSA signatures are supported:
+with an authority that signs otherwise it stays pending every time.

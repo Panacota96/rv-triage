@@ -275,6 +275,8 @@ el final del log esté completo: compare su última entrada con la `audit head` 
    OK  case CASE-2026-014: 4 case-log entries, 25 registered items, 1 runs verified: case
        outputs: 280 verified of 280 recorded by the runs' audit logs
        re-hashed 25 of 25 registered items: 25 match the registry
+       final case-log entry: #4 9f2c…
+       note: a case whose logs were all rewritten, or cut at the end with their run folders, cannot be told from an original: compare the final hash with a copy kept elsewhere
    ```
 
 **Qué escribe:** rv-hashinv escribe la carpeta del caso; `verify-case` no escribe nada.
@@ -282,7 +284,10 @@ el final del log esté completo: compare su última entrada con la `audit head` 
 **Cómo leer el resultado:** `OK` (código de salida 0) significa que el registro del caso, el registro de evidencia, el
 log de auditoría de cada ejecución y cada salida registrada están íntegros, y que cada elemento accesible sigue
 coincidiendo con el registro. Conserve las carpetas `logs\` y `reports\` de la recolección con el expediente: registran
-cómo se hizo el paquete. `BROKEN` (código de salida 3) lista cada comprobación fallida; el código de salida 1 significa
+cómo se hizo el paquete. También es un problema una carpeta de ejecución que el log del caso no anuncia, o una ejecución terminada
+cuyo final falta allí. Los elementos registrados en una ruta de red se nombran, no se abren, salvo que añada
+`--allow-network-paths`: esa ruta la escribió quien creó el caso. Añada
+`--tsa-ca <archivo de CA>` para comprobar también quién emitió los sellos de tiempo; sin él, es una advertencia. `BROKEN` (código de salida 3) lista cada comprobación fallida; el código de salida 1 significa
 que la carpeta no es una carpeta de caso (no hay `case.json`).
 
 ## Tarea 5: Añadir el sello de tiempo tras trabajar sin conexión

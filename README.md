@@ -144,6 +144,7 @@ flowchart TB
 | [docs/architecture.md](docs/architecture.md) | Modules, run sequence, sources, states, cancellation |
 | [docs/forensic-audit.md](docs/forensic-audit.md) | Audit trail, every action recorded, evidence handling, ISO/IEC 27037 mapping |
 | [docs/reports.md](docs/reports.md) | Report kinds, the findings catalogue, limitations, schemas |
+| [docs/contracts.md](docs/contracts.md) | The formats shared by all Rakvor tools: who writes each file, who reads it, rules for both |
 | [docs/case-folder.md](docs/case-folder.md) | From package to case folder: verify the package, register it with rv-hashinv |
 | [docs/development.md](docs/development.md) | Building, testing, fixtures, regenerating the sample, CI/CD and releasing |
 | [docs/release-process.md](docs/release-process.md) | Windows packages, code signing and GitHub releases, step by step |

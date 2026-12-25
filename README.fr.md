@@ -149,6 +149,7 @@ flowchart TB
 | [docs/architecture.md](docs/architecture.md) | Modules, déroulé d'une exécution, sources, états, annulation (en anglais) |
 | [docs/forensic-audit.md](docs/forensic-audit.md) | Piste d'audit, chaque action enregistrée, manipulation des scellés, correspondance ISO/IEC 27037 (en anglais) |
 | [docs/reports.md](docs/reports.md) | Types de rapports, le catalogue des constats, limites, schémas (en anglais) |
+| [docs/contracts.md](docs/contracts.md) | Les formats communs à tous les outils Rakvor : qui écrit chaque fichier, qui le lit et les règles pour les deux (en anglais) |
 | [docs/case-folder.md](docs/case-folder.md) | Du paquet au dossier d'affaire : vérifier le paquet, l'enregistrer avec rv-hashinv (en anglais) |
 | [docs/development.md](docs/development.md) | Compiler, tester, jeux de test, régénérer l'exemple, CI/CD et publier (en anglais) |
 | [docs/release-process.md](docs/release-process.md) | Paquets Windows, signature du code et versions GitHub, pas à pas (en anglais) |

@@ -267,13 +267,18 @@ TSA certificate is never checked.
    OK  case CASE-2026-014: 4 case-log entries, 25 registered items, 1 runs verified: case
        outputs: 280 verified of 280 recorded by the runs' audit logs
        re-hashed 25 of 25 registered items: 25 match the registry
+       final case-log entry: #4 9f2c…
+       note: a case whose logs were all rewritten, or cut at the end with their run folders, cannot be told from an original: compare the final hash with a copy kept elsewhere
    ```
 
 **What it writes:** rv-hashinv writes the case folder; `verify-case` writes nothing.
 
 **How to read the result:** `OK` (exit code 0) means that the case log, the registry, every run's audit log and every
 recorded output are intact, and that every reachable item still matches the registry. Keep the collection's `logs\`
-and `reports\` folders with the case file: they record how the package was made. `BROKEN` (exit code 3) lists each
+and `reports\` folders with the case file: they record how the package was made. A run folder that the case log does not announce, or a finished run whose end
+is missing there, is a problem too. Items registered on a network path are named, not opened, unless you add
+`--allow-network-paths`: whoever made the case wrote that path. Add
+`--tsa-ca <CA bundle>` to check who issued the timestamps too; without it, that is a warning. `BROKEN` (exit code 3) lists each
 failed check; exit code 1 means that the folder is not a case folder (no `case.json`).
 
 ## Task 5: Add the timestamp after offline work

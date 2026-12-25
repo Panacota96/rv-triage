@@ -275,6 +275,8 @@ journal ou le fichier `--tsa-ca` ne peut pas être lu. La révocation du certifi
    OK  case CASE-2026-014: 4 case-log entries, 25 registered items, 1 runs verified: case
        outputs: 280 verified of 280 recorded by the runs' audit logs
        re-hashed 25 of 25 registered items: 25 match the registry
+       final case-log entry: #4 9f2c…
+       note: a case whose logs were all rewritten, or cut at the end with their run folders, cannot be told from an original: compare the final hash with a copy kept elsewhere
    ```
 
 **Ce qu'elle écrit :** rv-hashinv écrit le dossier de l'affaire ; `verify-case` n'écrit rien.
@@ -282,7 +284,10 @@ journal ou le fichier `--tsa-ca` ne peut pas être lu. La révocation du certifi
 **Comment lire le résultat :** `OK` (code de sortie 0) signifie que le journal de l'affaire, le registre, le journal
 d'audit de chaque exécution et chaque sortie enregistrée sont intacts, et que chaque élément accessible correspond
 toujours au registre. Gardez les dossiers `logs\` et `reports\` de la collecte avec le dossier : ils enregistrent
-comment le paquet a été fait. `BROKEN` (code de sortie 3) liste chaque contrôle échoué ; le code de sortie 1 signifie
+comment le paquet a été fait. Un dossier d'exécution que le journal de l'affaire n'annonce pas, ou une exécution terminée
+dont la fin y manque, est aussi un problème. Les éléments enregistrés sur un chemin réseau sont nommés, pas ouverts,
+sauf si vous ajoutez `--allow-network-paths` : ce chemin a été écrit par la personne qui a créé l'affaire. Ajoutez
+`--tsa-ca <fichier de CA>` pour vérifier aussi qui a émis les horodatages ; sans lui, c'est un avertissement. `BROKEN` (code de sortie 3) liste chaque contrôle échoué ; le code de sortie 1 signifie
 que le dossier n'est pas un dossier d'affaire (pas de `case.json`).
 
 ## Tâche 5 : Ajouter l'horodatage après un travail hors ligne
