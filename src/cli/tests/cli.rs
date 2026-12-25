@@ -866,9 +866,8 @@ fn trust_timestamp_signature_and_custody_with_test_pki() {
         .stdout(predicate::str::contains("TSA signature valid"))
         .stdout(predicate::str::contains("chain not checked"))
         .stdout(
-            predicate::str::contains("covers entry").and(predicate::str::is_match(
-                r"truncation: entries up to #\d+ are anchored by the RFC 3161 timestamp \(timestamp-\d{5}\.json\); 3 entries after it \(timestamp_obtained, statistics_report_written, run_finished\) cannot be proven complete",
-            ).unwrap()),
+            predicate::str::contains("covers entry")
+                .and(predicate::str::contains("truncation not excluded")),
         );
     bin()
         .arg("verify-log")
@@ -880,7 +879,40 @@ fn trust_timestamp_signature_and_custody_with_test_pki() {
         .stdout(predicate::str::contains(
             "chain validated to O=Rakvor TEST,CN=Rakvor TEST CA",
         ))
+        .stdout(
+            predicate::str::is_match(
+                r"truncation: entries up to #\d+ are anchored by the RFC 3161 timestamp \(timestamp-\d{5}\.json\); 3 entries after it \(timestamp_obtained, statistics_report_written, run_finished\) cannot be proven complete",
+            )
+            .unwrap(),
+        )
         .stdout(predicate::str::contains("chain not checked").not());
+    // The same in a case: said when it was not checked, silent when it was.
+    let case = out.path().join("case");
+    let run_dir = core_case_run(&case, Some("C-TSA"), CaseRole::Intake).unwrap();
+    bin()
+        .env_remove("RV_NO_TIMESTAMP")
+        .env("NO_PROXY", "127.0.0.1")
+        .arg("timestamp")
+        .arg(run_dir.join("logs"))
+        .args(["--tsa-url", &url])
+        .assert()
+        .code(0);
+    let not_checked = "timestamp authority was not checked against a trusted list";
+    bin()
+        .arg("verify-case")
+        .arg(&case)
+        .assert()
+        .code(0)
+        .stdout(predicate::str::contains(not_checked))
+        .stdout(predicate::str::contains("final case-log entry: #"));
+    bin()
+        .arg("verify-case")
+        .arg(&case)
+        .arg("--tsa-ca")
+        .arg(pki.path().join("ca.pem"))
+        .assert()
+        .code(0)
+        .stdout(predicate::str::contains(not_checked).not());
     // Another CA does not vouch for this TSA.
     let other = tempfile::tempdir().unwrap();
     let made = std::process::Command::new(
