@@ -336,7 +336,16 @@
     "sha512": "sha512",
     "sha3-256": "sha3-256",
     "blake3": "blake3",
-    "tsa_url": "Dirección de la TSA"
+    "tsa_url": "Dirección de la TSA",
+    "need_tsa": "Escriba la dirección de la TSA o desmarque el sello de tiempo confiable.",
+    "out_inside_source": "El paquete se escribiría dentro de la carpeta de origen {folder}. Elija una carpeta de salida fuera del origen. No se escribió nada.",
+    "result_outdated": "Resultado de la ejecución anterior. El origen o los ajustes cambiaron después: pulse Iniciar recolección para ejecutar de nuevo.",
+    "more_findings": "No se muestran aquí: {counts}. Consulte el informe.",
+    "tsa_request": "Solicitarlo (envía solo un hash al servidor de abajo)",
+    "ts_ok": "obtenido",
+    "ts_off": "no solicitado",
+    "ts_pending": "PENDIENTE: vea las advertencias",
+    "log_folder": "Carpeta de logs"
   },
   "help": {
     "panel": {
@@ -512,7 +521,7 @@
           "meaning": "La carpeta que recibe la ejecución: logs/<RUN-ID>/ y reports/<RUN-ID>/ con el paquete. Use una memoria USB o un disco del perito.",
           "input": "Escriba la ruta (se aplica cuando el campo pierde el foco) o use Examinar en Windows. No hay valor por defecto.",
           "required": "yes",
-          "validation": "Vacía: Iniciar recolección sigue desactivado. Con el sistema en vivo, una carpeta en el volumen del sistema hace fallar la ejecución salvo que Permitir escribir en el volumen del sistema esté marcado. Una carpeta que no se puede crear o escribir hace fallar la ejecución."
+          "validation": "Vacía: Iniciar recolección sigue desactivado. Con el sistema en vivo, una carpeta en el volumen del sistema hace fallar la ejecución salvo que Permitir escribir en el volumen del sistema esté marcado. Una carpeta dentro de la carpeta de origen se rechaza antes de escribir nada. Una carpeta que no se puede crear o escribir hace fallar la ejecución."
         },
         "browse_out": {
           "meaning": "Abre el selector de carpetas de Windows para la carpeta de salida.",
@@ -529,7 +538,7 @@
           "meaning": "El idioma del informe de estadísticas y de la revisión técnica y el resumen de cada archivo del paquete. Los formatos de custodia siguen Formato de custodia.",
           "input": "Elija English, Español, Français o Los tres (EN + ES + FR).",
           "required": "no",
-          "default": "English"
+          "default": "El idioma de la interfaz"
         },
         "examiner": {
           "meaning": "El nombre del perito en el log de auditoría y en los informes.",
@@ -550,14 +559,14 @@
           "default": "Colombia (Fiscalía)"
         },
         "tsa": {
-          "meaning": "Pide a una autoridad de sellado de tiempo RFC 3161 que selle la cabeza del log de auditoría, después de los informes de cada archivo y antes del informe de estadísticas. Esto hace una petición de red desde el equipo que se recolecta.",
+          "meaning": "Pide a una autoridad de sellado de tiempo RFC 3161 que selle la cabeza del log de auditoría, después de los informes de cada archivo y antes del informe de estadísticas. Esto hace una petición de red desde el equipo que se recolecta; solo se envía un hash.",
           "input": "Márquelo para pedirlo. Desmárquelo si el equipo debe quedar sin conexión; el log se puede sellar después con rv-triage timestamp. Para evitar también la búsqueda de actualizaciones, defina RV_NO_UPDATE_CHECK=1 antes de iniciar la aplicación.",
           "required": "no",
           "default": "Marcada"
         },
         "tsa_url": {
           "meaning": "La dirección de la autoridad de sellado de tiempo. Una petición fallida deja el sello pendiente, añade una advertencia y la recolección continúa.",
-          "input": "Escriba una dirección http:// o https://; se puede editar mientras Sello de tiempo confiable esté marcado. Una dirección vacía u otro esquema deja el sello pendiente.",
+          "input": "Escriba una dirección http:// o https://; se puede editar mientras Sello de tiempo confiable esté marcado. Mientras Sello de tiempo confiable esté marcado, una dirección vacía mantiene desactivado Iniciar recolección; otro esquema deja el sello pendiente.",
           "required": "no",
           "default": "http://timestamp.digicert.com"
         },
@@ -581,7 +590,7 @@
         },
         "start": {
           "meaning": "Inicia la recolección con los ajustes mostrados; quedan bloqueados mientras se ejecuta. Los cambios de ajustes hechos hasta ahora se escriben primero en el log de auditoría de la ejecución.",
-          "input": "Haga clic cuando haya una carpeta de salida, una ruta de origen (imagen o carpeta) y un grupo. La imagen o la carpeta y el certificado se comprueban al hacer clic.",
+          "input": "Haga clic cuando haya una carpeta de salida, una ruta de origen (imagen o carpeta) y un grupo, con una dirección de la TSA mientras Sello de tiempo confiable esté marcado. La imagen o la carpeta y el certificado se comprueban al hacer clic.",
           "required": "button"
         },
         "cancel": {

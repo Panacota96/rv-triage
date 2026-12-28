@@ -374,7 +374,8 @@ enum ProgressMode {
 struct CollectArgs {
     /// Folder where logs/ and reports/ (with the package) are created. Created if missing.
     /// Required: choose the USB or network drive; the system volume of the machine being
-    /// collected is refused unless --allow-same-volume.
+    /// collected is refused unless --allow-same-volume. A folder inside the source folder is always
+    /// refused: nothing is written there.
     /// Default: none (required)
     /// Example: --out E:\triage
     #[arg(short, long, value_name = "DIR", verbatim_doc_comment)]

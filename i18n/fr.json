@@ -336,7 +336,16 @@
     "sha512": "sha512",
     "sha3-256": "sha3-256",
     "blake3": "blake3",
-    "tsa_url": "Adresse de la TSA"
+    "tsa_url": "Adresse de la TSA",
+    "need_tsa": "Saisissez l'adresse de la TSA ou décochez l'horodatage de confiance.",
+    "out_inside_source": "Le paquet serait écrit dans le dossier source {folder}. Choisissez un dossier de sortie hors de la source. Rien n'a été écrit.",
+    "result_outdated": "Résultat de l'exécution précédente. La source ou les réglages ont changé depuis : cliquez sur Lancer la collecte pour recommencer.",
+    "more_findings": "Non affichées ici : {counts}. Consultez le rapport.",
+    "tsa_request": "Le demander (n'envoie qu'une empreinte au serveur ci-dessous)",
+    "ts_ok": "obtenu",
+    "ts_off": "non demandé",
+    "ts_pending": "EN ATTENTE : voir les avertissements",
+    "log_folder": "Dossier des journaux"
   },
   "help": {
     "panel": {
@@ -512,7 +521,7 @@
           "meaning": "Le dossier qui reçoit l'exécution : logs/<RUN-ID>/ et reports/<RUN-ID>/ avec le paquet. Utilisez une clé USB ou un disque de l'expert.",
           "input": "Saisissez le chemin (appliqué quand le champ perd le focus) ou utilisez Parcourir sous Windows. Il n'y a pas de valeur par défaut.",
           "required": "yes",
-          "validation": "Vide : Lancer la collecte reste désactivé. Pour le système en direct, un dossier sur le volume système fait échouer l'exécution sauf si Autoriser l'écriture sur le volume système est coché. Un dossier qui ne peut pas être créé ou écrit fait échouer l'exécution."
+          "validation": "Vide : Lancer la collecte reste désactivé. Pour le système en direct, un dossier sur le volume système fait échouer l'exécution sauf si Autoriser l'écriture sur le volume système est coché. Un dossier situé dans le dossier source est refusé avant toute écriture. Un dossier qui ne peut pas être créé ou écrit fait échouer l'exécution."
         },
         "browse_out": {
           "meaning": "Ouvre le sélecteur de dossiers de Windows pour le dossier de sortie.",
@@ -529,7 +538,7 @@
           "meaning": "La langue du rapport de statistiques et de l'analyse technique et de la synthèse de chaque fichier du paquet. Les fiches de possession suivent Fiche de possession.",
           "input": "Choisissez English, Español, Français ou Les trois (EN + ES + FR).",
           "required": "no",
-          "default": "English"
+          "default": "La langue de l'interface"
         },
         "examiner": {
           "meaning": "Le nom de l'expert dans le journal d'audit et les rapports.",
@@ -550,14 +559,14 @@
           "default": "Colombie (Fiscalía)"
         },
         "tsa": {
-          "meaning": "Demande à une autorité d'horodatage RFC 3161 d'horodater la tête du journal d'audit, après les rapports de chaque fichier et avant le rapport de statistiques. Cela envoie une requête réseau depuis la machine collectée.",
+          "meaning": "Demande à une autorité d'horodatage RFC 3161 d'horodater la tête du journal d'audit, après les rapports de chaque fichier et avant le rapport de statistiques. Cela envoie une requête réseau depuis la machine collectée ; seule une empreinte est envoyée.",
           "input": "Cochez-la pour le demander. Décochez-la si la machine doit rester hors ligne ; le journal peut être horodaté plus tard avec rv-triage timestamp. Pour éviter aussi la recherche de mises à jour, définissez RV_NO_UPDATE_CHECK=1 avant de lancer l'application.",
           "required": "no",
           "default": "Cochée"
         },
         "tsa_url": {
           "meaning": "L'adresse de l'autorité d'horodatage. Une requête qui échoue laisse l'horodatage en attente, ajoute un avertissement, et la collecte continue.",
-          "input": "Saisissez une adresse http:// ou https:// ; modifiable tant que Horodatage de confiance est coché. Une adresse vide ou un autre schéma laisse l'horodatage en attente.",
+          "input": "Saisissez une adresse http:// ou https:// ; modifiable tant que Horodatage de confiance est coché. Tant que Horodatage de confiance est coché, une adresse vide laisse Lancer la collecte désactivé ; un autre schéma laisse l'horodatage en attente.",
           "required": "no",
           "default": "http://timestamp.digicert.com"
         },
@@ -581,7 +590,7 @@
         },
         "start": {
           "meaning": "Lance la collecte avec les réglages affichés ; ils sont verrouillés pendant l'exécution. Les changements de réglages faits jusque-là sont d'abord écrits dans le journal d'audit de l'exécution.",
-          "input": "Cliquez une fois qu'un dossier de sortie, un chemin de source (image ou dossier) et un groupe sont indiqués. L'image ou le dossier et le certificat sont vérifiés au clic.",
+          "input": "Cliquez une fois qu'un dossier de sortie, un chemin de source (image ou dossier) et un groupe sont indiqués, avec une adresse de TSA tant que Horodatage de confiance est coché. L'image ou le dossier et le certificat sont vérifiés au clic.",
           "required": "button"
         },
         "cancel": {

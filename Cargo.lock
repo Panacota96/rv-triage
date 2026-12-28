@@ -3647,6 +3647,7 @@ dependencies = [
  "ntfs",
  "p12-keystore",
  "rsa",
+ "same-file",
  "serde",
  "serde_json",
  "sha1 0.11.0",
