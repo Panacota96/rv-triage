@@ -336,7 +336,16 @@
     "sha512": "sha512",
     "sha3-256": "sha3-256",
     "blake3": "blake3",
-    "tsa_url": "TSA address"
+    "tsa_url": "TSA address",
+    "need_tsa": "Enter the TSA address, or untick the trusted timestamp.",
+    "out_inside_source": "The package would be written inside the source folder {folder}. Choose an output folder outside the source. Nothing was written.",
+    "result_outdated": "Result of the previous run. The source or the settings have changed since: press Start collection to run again.",
+    "more_findings": "Not listed here: {counts}. See the report.",
+    "tsa_request": "Request it (sends only a hash to the server below)",
+    "ts_ok": "obtained",
+    "ts_off": "not requested",
+    "ts_pending": "PENDING: see the warnings",
+    "log_folder": "Log folder"
   },
   "help": {
     "panel": {
@@ -512,7 +521,7 @@
           "meaning": "The folder that receives the run: logs/<RUN-ID>/ and reports/<RUN-ID>/ with the package. Use a USB stick or an examiner drive.",
           "input": "Type the path (applied when the field loses focus) or use Browse on Windows. There is no default.",
           "required": "yes",
-          "validation": "Empty: Start collection stays disabled. For the live system, a folder on the system volume makes the run fail unless Allow writing on the system volume is ticked. A folder that cannot be created or written makes the run fail."
+          "validation": "Empty: Start collection stays disabled. For the live system, a folder on the system volume makes the run fail unless Allow writing on the system volume is ticked. A folder inside the source folder is refused before anything is written. A folder that cannot be created or written makes the run fail."
         },
         "browse_out": {
           "meaning": "Opens the Windows folder picker for the output folder.",
@@ -529,7 +538,7 @@
           "meaning": "The language of the statistics report and of the technical review and summary of each packaged file. The custody forms follow Custody form.",
           "input": "Choose English, Español, Français or All three (EN + ES + FR).",
           "required": "no",
-          "default": "English"
+          "default": "The interface language"
         },
         "examiner": {
           "meaning": "The examiner's name in the audit log and the reports.",
@@ -550,14 +559,14 @@
           "default": "Colombia (Fiscalía)"
         },
         "tsa": {
-          "meaning": "Asks an RFC 3161 timestamping authority to timestamp the head of the audit log, after the reports of each file and before the statistics report. This makes a network request from the machine being collected.",
+          "meaning": "Asks an RFC 3161 timestamping authority to timestamp the head of the audit log, after the reports of each file and before the statistics report. This makes a network request from the machine being collected; only a hash is sent.",
           "input": "Tick to request it. Clear it when the machine must stay offline; the log can be stamped later with rv-triage timestamp. To skip the update check too, set RV_NO_UPDATE_CHECK=1 before starting the app.",
           "required": "no",
           "default": "Ticked"
         },
         "tsa_url": {
           "meaning": "The address of the timestamping authority. A failed request leaves the timestamp pending, adds a warning, and the collection goes on.",
-          "input": "Type an http:// or https:// address; editable while Trusted timestamp is ticked. An empty address or another scheme leaves the timestamp pending.",
+          "input": "Type an http:// or https:// address; editable while Trusted timestamp is ticked. While Trusted timestamp is ticked, an empty address keeps Start collection disabled; another scheme leaves the timestamp pending.",
           "required": "no",
           "default": "http://timestamp.digicert.com"
         },
@@ -581,7 +590,7 @@
         },
         "start": {
           "meaning": "Starts the collection with the settings shown; they are locked while it runs. The settings changes made so far are written to the run's audit log first.",
-          "input": "Click once an output folder, a source path (image or folder) and one group are set. The image or folder and the certificate are checked when you click.",
+          "input": "Click once an output folder, a source path (image or folder) and one group are set, with a TSA address while Trusted timestamp is ticked. The image or folder and the certificate are checked when you click.",
           "required": "button"
         },
         "cancel": {

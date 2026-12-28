@@ -7,6 +7,7 @@
 use crate::help::Help;
 use crate::state::{GuiState, Phase, SourceKind};
 use eframe::egui;
+use rv_triage_core::analyzer::Severity;
 use rv_triage_core::collect::Group;
 use rv_triage_core::{Event, HashAlgo, RunConfig, RunSummary, TOOL_VERSION};
 use std::path::{Path, PathBuf};
@@ -62,7 +63,9 @@ pub fn apply_theme(ctx: &egui::Context) {
     v.widgets.inactive.bg_fill = NIGHT2;
     v.widgets.inactive.weak_bg_fill = NIGHT2;
     v.widgets.hovered.bg_stroke = egui::Stroke::new(1.0, CYAN);
-    v.widgets.active.bg_fill = BLUE;
+    // A focused checkbox is drawn with the "active" fill: keep it dark, so that only a tick reads as "on".
+    v.widgets.active.bg_fill = NIGHT2;
+    v.widgets.active.bg_stroke = egui::Stroke::new(2.0, CYAN);
     ctx.set_visuals(v);
 }
 
@@ -148,6 +151,7 @@ impl HashInvApp {
             Ok(c) => c,
             Err(e) => {
                 self.notice = Some(e);
+                self.state.start_refused();
                 return;
             }
         };
@@ -679,6 +683,7 @@ impl HashInvApp {
         Self::section_title(ui, self.state.tr("trust"));
         let tr = |k: &str| self.state.tr(k);
         let (l_co, l_fr, l_tsa, l_browse) = (tr("jur_co"), tr("jur_fr"), tr("tsa"), tr("browse"));
+        let l_tsa_request = tr("tsa_request");
         let help = &self.help;
         let (l_jur, l_cert, l_pass) = (
             help.field_label("main", "jurisdiction"),
@@ -719,10 +724,12 @@ impl HashInvApp {
                     }
                     ui.end_row();
                     ui.label(l_tsa);
+                    let mut on = self.state.timestamp;
+                    let mut url = self.state.tsa_url.clone();
+                    let c = help.field_tip(ui.checkbox(&mut on, &l_tsa_request), "main", "tsa");
+                    ui.end_row();
+                    ui.label(help.field_label("main", "tsa_url"));
                     ui.horizontal(|ui| {
-                        let mut on = self.state.timestamp;
-                        let mut url = self.state.tsa_url.clone();
-                        let c = help.field_tip(ui.checkbox(&mut on, ""), "main", "tsa");
                         let t = ui.add_enabled(
                             on,
                             egui::TextEdit::singleline(&mut url)
@@ -773,7 +780,8 @@ impl HashInvApp {
 
     fn start_row(&mut self, ui: &mut egui::Ui) {
         ui.add_space(10.0);
-        ui.horizontal(|ui| {
+        // Wrapped: a reason wider than the panel would push the texts below it out of view.
+        ui.horizontal_wrapped(|ui| {
             if self.state.is_running() {
                 let r = ui.button(self.state.tr("cancel"));
                 if self.help.field_tip(r, "main", "cancel").clicked() {
@@ -841,6 +849,10 @@ impl HashInvApp {
             Phase::Finished | Phase::Cancelled => {
                 if let Some(o) = self.state.outcome.clone() {
                     ui.separator();
+                    if self.state.result_is_outdated() {
+                        let mark = egui::RichText::new(self.state.tr("result_outdated"));
+                        ui.add(egui::Label::new(mark.color(AMBER)).wrap());
+                    }
                     let title = if self.state.phase == Phase::Cancelled {
                         self.state.tr("cancelled")
                     } else {
@@ -850,7 +862,7 @@ impl HashInvApp {
                     ui.horizontal_wrapped(|ui| {
                         ui.label(egui::RichText::new(title).color(CYAN).strong());
                         ui.label(format!(
-                            "{} {} \u{00B7} {} {} \u{00B7} {} {} \u{00B7} {} {} \u{00B7} {}: {} / {} / {} / {}",
+                            "{} {} \u{00B7} {} {} \u{00B7} {} {} \u{00B7} {} {} \u{00B7} {}: {}",
                             c,
                             self.state.tr("collected_count"),
                             n,
@@ -860,12 +872,43 @@ impl HashInvApp {
                             o.errors,
                             self.state.tr("errors"),
                             self.state.tr("findings"),
-                            o.high,
-                            o.medium,
-                            o.low,
-                            o.info
+                            self.state.severity_text(&o)
                         ));
                     });
+                    let notable = self.state.notable_lines();
+                    if !notable.is_empty() {
+                        // Its own height: a long list must not push the results table out of the window.
+                        egui::ScrollArea::vertical()
+                            .id_salt("notable")
+                            .max_height(110.0)
+                            .auto_shrink([false, true])
+                            .show(ui, |ui| {
+                                for (severity, line, path) in notable {
+                                    let color = if severity == Severity::High {
+                                        RED
+                                    } else {
+                                        AMBER
+                                    };
+                                    let text = egui::RichText::new(line).color(color);
+                                    ui.add(egui::Label::new(text).wrap()).on_hover_text(path);
+                                }
+                            });
+                    }
+                    if let Some(hidden) = self.state.hidden_text() {
+                        ui.colored_label(AMBER, hidden);
+                    }
+                    ui.label(format!(
+                        "{}: {}",
+                        self.state.tr("tsa"),
+                        self.state.tr(match self.state.run_timestamp.as_str() {
+                            "ok" => "ts_ok",
+                            "off" => "ts_off",
+                            _ => "ts_pending",
+                        })
+                    ));
+                    let folder =
+                        format!("{}: {}", self.state.tr("log_folder"), absolute(&o.log_dir));
+                    ui.add(egui::Label::new(folder).wrap());
                     ui.horizontal_wrapped(|ui| {
                         let r = ui.button(self.state.tr("open_package"));
                         if self.help.field_tip(r, "main", "open_package").clicked() {
@@ -1045,6 +1088,13 @@ impl Default for HashInvApp {
     fn default() -> Self {
         Self::new()
     }
+}
+
+fn absolute(p: &Path) -> String {
+    std::path::absolute(p)
+        .unwrap_or_else(|_| p.to_path_buf())
+        .display()
+        .to_string()
 }
 
 fn open_path(p: &Path) {

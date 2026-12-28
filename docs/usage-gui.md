@@ -60,11 +60,11 @@ flowchart TB
 | 1. Source | **Live system** (default), **Volume image file…** or **Folder…** with a path field and *Choose…*; a folder or image dropped on the window becomes the source |
 | 2. What to collect | Volatile data, event logs, registry hives, prefetch, browser history, scheduled tasks (all ticked by default). Volatile data is greyed out for an image or folder. **Users**: profile folder names, comma-separated (empty = every user) |
 | 3. Hash algorithms | Tick 1 or 2 (default sha256); a third is refused with a tooltip |
-| 4. Package and reports | **Output folder** (required; "a removable or examiner drive"), **Allow writing on the system volume** (with the amber warning), report language (or all three), examiner (default: OS user), case ID |
-| 5. Trust | Custody form (Colombia / France), trusted timestamp on/off and TSA URL, signing certificate (`.p12`/`.pfx`) and its password |
-| Start collection / Cancel | Start is disabled until an output folder is set, an image/folder path is given when that source is chosen, and at least one group is selected; the reason is shown. Cancel finishes the current file, then writes the partial package and reports |
+| 4. Package and reports | **Output folder** (required; "a removable or examiner drive"; never inside the source folder), **Allow writing on the system volume** (with the amber warning), report language (or all three; the interface language until you choose), examiner (default: OS user), case ID |
+| 5. Trust | Custody form (Colombia / France), trusted timestamp (**Request it (sends only a hash to the server below)**) and TSA address, signing certificate (`.p12`/`.pfx`) and its password |
+| Start collection / Cancel | Start is disabled until an output folder is set, an image/folder path is given when that source is chosen, at least one group is selected, and a TSA address is given while the timestamp is ticked; the reason is shown. Cancel finishes the current file, then writes the partial package and reports |
 | Progress | Files done / total during the copy, then bytes during the re-read; elapsed time and an estimate; the current step |
-| Done panel | Counts (collected, not collected, files, errors, findings high/medium/low/info), **Open package folder**, **Open statistics report**, **Open log folder**, and the hint to register the package with rv-hashinv |
+| Done panel | Counts (collected, not collected, files, errors, findings by severity), each high- and medium-severity finding with its file, the timestamp state and the log folder, **Open package folder**, **Open statistics report**, **Open log folder**, and the hint to register the package with rv-hashinv. When the source or a setting changes afterwards, the result stays and is marked as that of the previous run |
 | Results | One row per artifact: group, source path, status (Collected / Not collected), the most severe finding with its title; **Not collected only** filter. "Findings are signals about how each copy was made, not conclusions about the system." |
 
 ## What the GUI records

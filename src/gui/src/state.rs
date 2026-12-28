@@ -6,6 +6,7 @@
 //! examiner, case id and trust settings are the template's. Every setting change is recorded with `at_utc`
 //! and handed to the core as an audit preamble entry when the run starts.
 
+use rv_triage_core::analyzer::{Finding, Severity};
 use rv_triage_core::collect::{CollectOptions, Group, SourceSpec, host, phase::PACKAGE_DIR};
 use rv_triage_core::time::human_duration;
 use rv_triage_core::{CASE_ROLE, Event, HashAlgo, RunConfig, TOOL_NAME, TOOL_VERSION, hash, i18n};
@@ -111,6 +112,16 @@ struct Committed {
     case_id: String,
 }
 
+/// A high- or medium-severity finding of the run on screen, with the file it is about.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Notable {
+    pub path: String,
+    pub finding: Finding,
+}
+
+/// Findings listed on screen; the reports hold them all.
+pub const NOTABLE_SHOWN: usize = 100;
+
 #[derive(Clone, Debug)]
 pub struct GuiState {
     /// Whether this process runs as administrator (`host::is_elevated()` at start).
@@ -130,8 +141,20 @@ pub struct GuiState {
     pub out_dir: String,
     pub actor: String,
     pub case_id: String,
-    /// The case ID and source path the run on screen was started with.
-    run_identity: (String, String),
+    /// The case ID the run on screen was started with.
+    run_case: String,
+    /// Up to `NOTABLE_SHOWN` high- and medium-severity findings of the last run, the high ones first.
+    pub notable: Vec<Notable>,
+    /// Trusted timestamp of the last run: off | ok | pending.
+    pub run_timestamp: String,
+    /// The settings the run on screen was started with (`settings_key`).
+    run_settings: String,
+    /// The timestamp choice last written to the audit actions (the address field edits `tsa_url` directly).
+    noted_timestamp: (bool, String),
+    /// Until the examiner picks a report language, it follows the interface language.
+    lang_chosen: bool,
+    /// Report language of the run on screen: `lang` can change while it runs.
+    run_lang: String,
     pub phase: Phase,
     pub progress: Progress,
     pub current_item: String,
@@ -173,7 +196,13 @@ impl Default for GuiState {
             out_dir: String::new(),
             actor: actor.clone(),
             case_id: String::new(),
-            run_identity: Default::default(),
+            run_case: String::new(),
+            notable: vec![],
+            run_timestamp: "off".into(),
+            run_settings: String::new(),
+            noted_timestamp: (true, rv_triage_core::trust::DEFAULT_TSA.into()),
+            lang_chosen: false,
+            run_lang: "en".into(),
             phase: Phase::Idle,
             progress: Progress::default(),
             current_item: String::new(),
@@ -280,8 +309,6 @@ impl GuiState {
     }
 
     fn note_source(&mut self) {
-        // The previous source's run must never be shown under the new one.
-        self.clear_run();
         let path = if self.source_kind == SourceKind::Live {
             Value::Null
         } else {
@@ -468,6 +495,7 @@ impl GuiState {
     }
 
     pub fn set_lang(&mut self, l: &str) {
+        self.lang_chosen = true;
         if self.lang != l {
             self.lang = l.to_string();
             self.note("ui_language_changed", json!({"lang": l}));
@@ -483,6 +511,13 @@ impl GuiState {
         if self.ui_lang != l && ["en", "es", "fr"].contains(&l) {
             self.ui_lang = l.to_string();
             self.note("ui_interface_language_changed", json!({"ui_lang": l}));
+            if !self.lang_chosen && self.lang != l {
+                self.lang = l.to_string();
+                self.note(
+                    "ui_language_changed",
+                    json!({"lang": l, "follows_interface": true}),
+                );
+            }
         }
     }
 
@@ -495,9 +530,10 @@ impl GuiState {
 
     pub fn set_timestamp(&mut self, on: bool, url: &str) {
         let url = url.trim().to_string();
-        if self.timestamp != on || self.tsa_url != url {
-            self.timestamp = on;
-            self.tsa_url = url.clone();
+        self.timestamp = on;
+        self.tsa_url = url.clone();
+        if self.noted_timestamp != (on, url.clone()) {
+            self.noted_timestamp = (on, url.clone());
             self.note(
                 "ui_timestamp_changed",
                 json!({"enabled": on, "tsa_url": url}),
@@ -533,9 +569,111 @@ impl GuiState {
             Some(self.tr("err_source_path"))
         } else if self.effective_groups().is_empty() {
             Some(self.tr("err_groups"))
+        } else if self.timestamp && self.tsa_url.trim().is_empty() {
+            Some(self.tr("need_tsa"))
         } else {
             None
         }
+    }
+
+    /// Everything that decides what a run collects and writes. A finished run is marked as the previous one when it
+    /// no longer matches the window (it stays on screen: owner decision 2026-12-23).
+    fn settings_key(&self) -> String {
+        // Following the language of the window is not a change of the settings.
+        let lang = if self.lang_chosen {
+            &self.lang
+        } else {
+            &self.run_lang
+        };
+        let source = if self.source_kind == SourceKind::Live {
+            String::new()
+        } else {
+            clean_path(&self.source_path)
+        };
+        format!(
+            "{:?}",
+            (
+                (self.source_kind, source, self.effective_groups()),
+                self.users_list(),
+                self.allow_same_volume,
+                &self.selected,
+                lang,
+                clean_path(&self.out_dir),
+                self.actor.trim(),
+                &self.jurisdiction,
+                (self.timestamp, self.tsa_url.trim()),
+                &self.sign_cert,
+            )
+        )
+    }
+
+    /// True when a result is shown and the source or the settings changed after it.
+    pub fn result_is_outdated(&self) -> bool {
+        self.outcome.is_some() && !self.is_running() && self.run_settings != self.settings_key()
+    }
+
+    /// A refused start: the result on screen, if any, is not the answer to it.
+    pub fn start_refused(&mut self) {
+        self.run_settings.clear();
+    }
+
+    /// "High 0 · Medium 1 · Low 0 · Informational 2"
+    pub fn severity_text(&self, o: &Outcome) -> String {
+        let c = i18n::catalog(&self.ui_lang);
+        [
+            ("high", o.high),
+            ("medium", o.medium),
+            ("low", o.low),
+            ("info", o.info),
+        ]
+        .map(|(k, n)| format!("{} {}", c.severity(k), n))
+        .join(" \u{00B7} ")
+    }
+
+    /// (severity, "Medium  SYSTEM \u{2014} title: what it shows", full path) for each finding listed on screen. The path
+    /// tells files of the same name apart.
+    pub fn notable_lines(&self) -> Vec<(Severity, String, String)> {
+        let c = i18n::catalog(&self.ui_lang);
+        self.notable
+            .iter()
+            .map(|n| {
+                let (title, shows, _) = c.finding(&n.finding.code, &n.finding.params);
+                let severity = c.severity(if n.finding.severity == Severity::High {
+                    "high"
+                } else {
+                    "medium"
+                });
+                let name = Path::new(&n.path)
+                    .file_name()
+                    .map_or_else(|| n.path.clone(), |f| f.to_string_lossy().into_owned());
+                (
+                    n.finding.severity,
+                    format!("{severity}  {name} \u{2014} {title}: {shows}"),
+                    n.path.clone(),
+                )
+            })
+            .collect()
+    }
+
+    /// "Not listed here: High 2 \u{00B7} Medium 5. ..." or None when every one is on screen.
+    pub fn hidden_text(&self) -> Option<String> {
+        let o = self.outcome.as_ref()?;
+        let left = |all: u64, s: Severity| {
+            let shown = self.notable.iter().filter(|n| n.finding.severity == s);
+            all.saturating_sub(shown.count() as u64)
+        };
+        let (high, medium) = (
+            left(o.high, Severity::High),
+            left(o.medium, Severity::Medium),
+        );
+        if high + medium == 0 {
+            return None;
+        }
+        let c = i18n::catalog(&self.ui_lang);
+        let counts = [("high", high), ("medium", medium)]
+            .map(|(k, n)| format!("{} {}", c.severity(k), n))
+            .join(" \u{00B7} ");
+        Some(self.tr("more_findings").replace("{counts}", &counts))
     }
 
     pub fn can_start(&self) -> bool {
@@ -576,6 +714,18 @@ impl GuiState {
                 ));
             }
             _ => {}
+        }
+        if let SourceSpec::Directory(p) = &opts.source
+            && let Some(folder) =
+                rv_triage_core::input::output_folders(None, Path::new(&self.out_dir))
+                    .iter()
+                    .find_map(|out| {
+                        rv_triage_core::input::folder_containing(std::slice::from_ref(p), out)
+                    })
+        {
+            return Err(self
+                .tr("out_inside_source")
+                .replace("{folder}", &folder.display().to_string()));
         }
         hash::validate_selection(&self.selected)?;
         let case_id = Some(self.case_id.trim().to_string()).filter(|s| !s.is_empty());
@@ -662,7 +812,7 @@ impl GuiState {
             tool_version: TOOL_VERSION.into(),
             jurisdiction: self.jurisdiction.clone(),
             tsa_url: if self.timestamp {
-                Some(self.tsa_url.clone())
+                Some(self.tsa_url.trim().to_string())
             } else {
                 None
             },
@@ -683,19 +833,11 @@ impl GuiState {
         })
     }
 
-    fn identity(&self) -> (String, String) {
-        let source = if self.source_kind == SourceKind::Live {
-            String::new()
-        } else {
-            clean_path(&self.source_path)
-        };
-        (self.case_id.trim().to_string(), source)
-    }
-
-    /// Clears a finished run whose case ID or source is no longer the one in the window. True when it did.
+    /// Clears a finished run when the window is now about another case. True when it did.
+    /// Another source or other settings only mark the result as the previous one (`result_is_outdated`).
     pub fn clear_stale_run(&mut self) -> bool {
         let stale =
-            self.phase != Phase::Idle && !self.is_running() && self.identity() != self.run_identity;
+            self.phase != Phase::Idle && !self.is_running() && self.case_id.trim() != self.run_case;
         if stale {
             self.clear_run();
         }
@@ -712,11 +854,15 @@ impl GuiState {
         self.step = None;
         self.artifacts.clear();
         self.copy_done = 0;
+        self.notable.clear();
+        self.run_timestamp = "off".into();
     }
 
     pub fn start(&mut self) {
         self.clear_run();
-        self.run_identity = self.identity();
+        self.run_case = self.case_id.trim().to_string();
+        self.run_lang.clone_from(&self.lang);
+        self.run_settings = self.settings_key();
         self.phase = Phase::Running;
         // Recorded actions now belong to this run's audit log.
         self.ui_actions.clear();
@@ -806,6 +952,26 @@ impl GuiState {
                     };
                 }
             }
+            Event::Timestamp { status, .. } => self.run_timestamp = status.clone(),
+            Event::ItemNotable { path, findings, .. } => {
+                for f in findings {
+                    // High findings first: a long list must never push one out for a medium one.
+                    let at = if f.severity == Severity::High {
+                        self.notable
+                            .partition_point(|n| n.finding.severity == Severity::High)
+                    } else {
+                        self.notable.len()
+                    };
+                    self.notable.insert(
+                        at,
+                        Notable {
+                            path: path.clone(),
+                            finding: f.clone(),
+                        },
+                    );
+                    self.notable.truncate(NOTABLE_SHOWN);
+                }
+            }
             Event::Error { path, message } => {
                 self.warnings
                     .push(format!("{}: {}", path.as_deref().unwrap_or("-"), message))
@@ -825,10 +991,10 @@ impl GuiState {
             } => {
                 self.progress.elapsed_ms = *elapsed_ms;
                 self.progress.eta_ms = None;
-                let lang = if self.lang == "all" {
+                let lang = if self.run_lang == "all" {
                     "en".to_string()
                 } else {
-                    self.lang.clone()
+                    self.run_lang.clone()
                 };
                 self.outcome = Some(Outcome {
                     items: *items,
@@ -967,27 +1133,19 @@ mod tests {
     }
 
     #[test]
-    fn another_source_or_case_never_shows_the_previous_run() {
+    fn another_case_clears_the_result_and_other_changes_mark_it() {
         type Change = fn(&mut GuiState);
-        let changes: [Change; 4] = [
-            |s| s.set_source(SourceKind::Image, "b.dd"),
-            |s| s.set_source_kind(SourceKind::Directory),
-            |s| {
-                s.source_path = "b.dd".into();
-                assert!(
-                    s.clear_stale_run(),
-                    "at once, not when the field loses focus"
-                );
-            },
-            |s| {
-                s.case_id = "case-b".into();
-                assert!(
-                    s.clear_stale_run(),
-                    "at once, not when the field loses focus"
-                );
-            },
+        // Another case clears the result; another source or setting keeps it, marked as the previous one.
+        let changes: [(bool, Change); 6] = [
+            (true, |s| s.case_id = "case-b".into()),
+            (false, |s| s.set_source(SourceKind::Image, "b.dd")),
+            (false, |s| s.set_source_kind(SourceKind::Directory)),
+            // At once, not when the field loses focus.
+            (false, |s| s.source_path = "b.dd".into()),
+            (false, |s| s.out_dir = "elsewhere".into()),
+            (false, |s| s.toggle_group(Group::Evtx)),
         ];
-        for change in changes {
+        for (clears, change) in changes {
             let mut s = GuiState::default();
             s.set_source(SourceKind::Image, "a.dd");
             s.start();
@@ -1021,13 +1179,126 @@ mod tests {
             s.case_id = " ".into();
             s.commit_entries();
             assert!(
-                !s.clear_stale_run() && s.outcome.is_some(),
+                !s.clear_stale_run() && s.outcome.is_some() && !s.result_is_outdated(),
                 "nothing changed"
             );
             change(&mut s);
+            if !clears {
+                assert!(!s.clear_stale_run() && s.outcome.is_some());
+                assert!(s.result_is_outdated() && s.warnings.len() == 1);
+                continue;
+            }
+            assert!(s.clear_stale_run());
             assert!(s.outcome.is_none() && s.warnings.is_empty() && s.artifacts.is_empty());
             assert!(s.current_item.is_empty() && s.phase == Phase::Idle && s.copy_done == 0);
         }
+    }
+
+    fn finished(s: &mut GuiState, high: u64, medium: u64) {
+        s.apply(&Event::RunFinished {
+            items: 1,
+            bytes: 1,
+            errors: 0,
+            elapsed_ms: 1,
+            high,
+            medium,
+            low: 0,
+            info: 2,
+            report_dir: "out/reports/R".into(),
+            log_dir: "out/logs/R".into(),
+            cancelled: false,
+        });
+    }
+
+    #[test]
+    fn notable_findings_come_with_their_file_and_the_hidden_ones_are_counted() {
+        let mut s = GuiState::default();
+        s.start();
+        let finding = |severity| Finding::new("COPY_REREAD_MISMATCH", severity);
+        let mut notable = |path: String, severity| {
+            s.apply(&Event::ItemNotable {
+                index: 1,
+                path,
+                findings: vec![finding(severity)],
+            })
+        };
+        for i in 0..NOTABLE_SHOWN + 5 {
+            notable(format!("evtx/{i}.evtx"), Severity::Medium);
+        }
+        notable("hives/SYSTEM".into(), Severity::High);
+        s.apply(&Event::Timestamp {
+            status: "pending".into(),
+            gen_time: None,
+            tsa: "http://tsa.invalid".into(),
+            reason: Some("offline".into()),
+        });
+        finished(&mut s, 1, NOTABLE_SHOWN as u64 + 5);
+        let lines = s.notable_lines();
+        assert_eq!(lines.len(), NOTABLE_SHOWN);
+        assert!(lines[0].0 == Severity::High && lines[0].1.contains("SYSTEM"));
+        assert_eq!(lines[0].2, "hives/SYSTEM");
+        let hidden = s.hidden_text().unwrap();
+        assert!(
+            hidden.contains("High 0") && hidden.contains("Medium 6"),
+            "{hidden}"
+        );
+        assert_eq!(s.run_timestamp, "pending");
+        s.start_refused();
+        assert!(
+            s.result_is_outdated(),
+            "a refused start is not answered by it"
+        );
+        s.start();
+        assert!(s.notable.is_empty() && s.hidden_text().is_none() && s.run_timestamp == "off");
+    }
+
+    #[test]
+    fn the_report_language_follows_the_window_until_it_is_chosen() {
+        let mut s = GuiState::default();
+        s.set_ui_lang("es");
+        assert_eq!(s.lang, "es");
+        s.start();
+        s.set_ui_lang("fr");
+        finished(&mut s, 0, 0);
+        assert!(
+            !s.result_is_outdated(),
+            "the language of the window is not a setting"
+        );
+        let report = s.outcome.as_ref().unwrap().report.display().to_string();
+        assert!(report.ends_with("statistics.es.html"), "{report}");
+        s.set_lang("en");
+        assert!(s.result_is_outdated());
+        s.set_ui_lang("es");
+        assert_eq!(s.lang, "en", "chosen: it no longer follows");
+    }
+
+    #[test]
+    fn an_output_folder_inside_the_source_is_refused_and_named() {
+        let dir = tmp("out-in-source");
+        windows_like(&dir);
+        let mut s = GuiState::default();
+        s.set_source(SourceKind::Directory, &dir.display().to_string());
+        s.timestamp = false;
+        for same_volume in [false, true] {
+            s.set_allow_same_volume(same_volume);
+            s.set_out_dir(&dir.join("new").join("out").display().to_string());
+            let e = s.to_config().unwrap_err();
+            assert!(e.contains(&dir.display().to_string()), "{e}");
+            assert!(!dir.join("new").exists());
+        }
+        s.set_out_dir(&tmp("out-of-source").display().to_string());
+        assert!(s.to_config().is_ok());
+    }
+
+    #[test]
+    fn a_ticked_timestamp_needs_an_address() {
+        let mut s = GuiState::default();
+        s.set_out_dir("out");
+        assert!(s.can_start());
+        s.tsa_url = " ".into();
+        assert_eq!(s.start_blocker(), Some(s.tr("need_tsa")));
+        s.timestamp = false;
+        assert!(s.can_start());
     }
 
     fn tmp(name: &str) -> PathBuf {
@@ -1285,7 +1556,7 @@ mod tests {
         windows_like(&src);
         let mut s = GuiState::default();
         s.set_source(SourceKind::Directory, &src.display().to_string());
-        s.out_dir = src.join("out").display().to_string();
+        s.out_dir = tmp("cfg-out").display().to_string();
         let cfg = s.to_config().unwrap();
         assert!(cfg.inputs.is_empty());
         assert_eq!(cfg.frontend, "gui");
@@ -1439,7 +1710,7 @@ mod tests {
         s.set_sign_cert("missing.p12");
         let src = tmp("trust");
         s.set_source(SourceKind::Directory, &src.display().to_string());
-        s.set_out_dir(&src.join("out").display().to_string());
+        s.set_out_dir(&tmp("trust-out").display().to_string());
         assert!(s.to_config().is_err(), "missing certificate refused");
         s.set_sign_cert("");
         let cfg = s.to_config().unwrap();

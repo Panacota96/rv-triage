@@ -270,6 +270,24 @@ fn missing_source_is_refused_before_anything_is_written() {
     assert!(!out.path().join("out").exists());
 }
 
+/// The package never goes into the folder it is collected from, whatever the volume option says.
+#[test]
+fn an_output_folder_inside_the_source_is_refused_before_anything_is_written() {
+    let source = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(source.path().join("Windows/Prefetch")).unwrap();
+    for extra in [None, Some("--allow-same-volume")] {
+        bin()
+            .args(["collect", "--progress", "none", "--source"])
+            .arg(source.path())
+            .arg("-o")
+            .arg(source.path().join("out"))
+            .args(extra)
+            .assert()
+            .code(1);
+        assert!(!source.path().join("out").exists());
+    }
+}
+
 #[test]
 fn three_hash_algorithms_are_a_usage_error() {
     let out = tempfile::tempdir().unwrap();
