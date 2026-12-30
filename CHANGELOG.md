@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html). Entries are generated from
 [Conventional Commits](https://www.conventionalcommits.org/) by release-please and reviewed by a human.
 
+## [0.5.1](https://github.com/Panacota96/rv-triage/compare/v0.5.0...v0.5.1) (2026-12-30)
+
+
+### Bug Fixes
+
+* check a case the same way in every tool ([#35](https://github.com/Panacota96/rv-triage/issues/35)) ([bc21220](https://github.com/Panacota96/rv-triage/commit/bc21220c8f92a14c1c078412f53b008697db8a85))
+* **gui:** end the audit log when the window closes during a run ([#46](https://github.com/Panacota96/rv-triage/issues/46)) ([653698f](https://github.com/Panacota96/rv-triage/commit/653698f266969057e29357e52acbcea2fa42d185))
+* keep the review log and registered paths on the named folder ([#43](https://github.com/Panacota96/rv-triage/issues/43)) ([47c7177](https://github.com/Panacota96/rv-triage/commit/47c717785ba31335c536b45ad2d3041679ab45a1))
+
 ## [0.5.0](https://github.com/Panacota96/rv-triage/compare/v0.4.4...v0.5.0) (2026-12-23)
 
 
