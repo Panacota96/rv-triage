@@ -25,7 +25,7 @@ serde_json.workspace = true
 [target.'cfg(windows)'.dependencies]
 rfd.workspace = true
 # "Restart as administrator": ShellExecuteW with the runas verb.
-windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.101", features = ["Win32_Foundation", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
 
 [dev-dependencies]
 # The headless screenshot example writes PNGs.
