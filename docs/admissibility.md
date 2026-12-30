@@ -582,7 +582,7 @@ Gaps specific to this tool's domain (live collection and the raw NTFS reader):
    the case). For proceedings needing a
    presumption, a qualified (EU) or ECD (Colombia) TSA was used.
 10. **Outputs match the log**: `verify-log` prints `outputs: N verified of N recorded` (every report file re-hashed
-    against the audited digests, [usage.md](usage.md#8-verifying-a-run)).
+    against the audited digests, [usage.md](usage.md#5-verify-and-hand-over)).
 11. **Case folder** (when used): `rv-triage verify-case <CASE> --rehash` prints `OK` and re-hashes every
     registered item reachable from the workstation (unreachable items are listed); every analysis run shows
     `evidence_verified_against_case` for the items relied on; any `EVIDENCE_HASH_MISMATCH_WITH_CASE` or

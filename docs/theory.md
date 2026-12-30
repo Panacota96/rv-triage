@@ -1,5 +1,7 @@
 # Theory of operation
 
+[Developer walkthrough](architecture.md#developer-walkthrough) · [Build and test](development.md)
+
 How RV Triage collects evidence from a running Windows machine, and why each step is done the way it is.
 **Part A** is for clients, lawyers and judges: no maths, no code. **Part B** is for examiners and opposing experts:
 data structures, offsets and rules, each taken from the code and linked to it. Where this page and the code
@@ -115,6 +117,25 @@ nothing was hidden: malware with deep access can lie to the programs that ask Wi
 (`NO_MEMORY_IMAGE`), and a file modified before the collection looks like any other file.
 
 # Part B — For examiners and opposing experts
+
+## How to interpret a run record
+
+**Can the log be intact while a report has changed?** Yes. The log records a digest of the
+report. Editing a separate HTML file leaves that recorded value unchanged. [outputs.rs](../src/core/src/outputs.rs)
+checks the recorded path stays inside the run and uses [hash.rs](../src/core/src/hash.rs) to compare
+the current bytes with the recorded value. A missing file leaves nothing to compare. A mismatch
+establishes a discrepancy but cannot tell us who changed the file or why.
+
+**Which time and version should I cite?** [time.rs](../src/core/src/time.rs) formats run times.
+A machine clock can be wrong. Keep that time distinct from a time reported by a source and from any
+independently verified timestamp. Use [env.rs](../src/core/src/env.rs) to identify the environment
+of the run. [update.rs](../src/core/src/update.rs) can tell you a newer release is available today.
+That check cannot reconstruct which version generated an earlier result.
+
+**Where should I investigate a wording difference?** Start with the structured value and its
+parameters. [events.rs](../src/core/src/events.rs) defines what front-ends can receive during a run.
+[i18n.rs](../src/core/src/i18n.rs) provides localized wording. Compare the underlying values before
+treating different translations or progress messages as different observations.
 
 ## B1 Source map
 
