@@ -64,7 +64,7 @@ flowchart TB
 | 3. Algorithmes d'empreinte | Cochez 1 ou 2 (sha256 par défaut) ; un troisième est refusé avec une info-bulle |
 | 4. Paquet et rapports | **Dossier de sortie** (obligatoire ; « un lecteur amovible ou de l'expert »), **Autoriser l'écriture sur le volume système** (avec l'avertissement orange), langue des rapports (ou les trois), expert (par défaut : utilisateur du système), référence du dossier |
 | 5. Confiance | Fiche de possession (Colombie / France), horodatage activé ou non et URL de la TSA, certificat de signature (`.p12`/`.pfx`) et son mot de passe |
-| Lancer la collecte / Annuler | Lancer est désactivé tant qu'aucun dossier de sortie n'est réglé, qu'aucun chemin d'image ou de dossier n'est donné pour ces sources et qu'aucun groupe n'est choisi ; la raison est affichée. Annuler termine le fichier en cours, puis écrit le paquet et les rapports partiels |
+| Lancer la collecte / Annuler | Lancer est désactivé tant qu'aucun dossier de sortie n'est réglé, qu'aucun chemin d'image ou de dossier n'est donné pour ces sources et qu'aucun groupe n'est choisi ; la raison est affichée. Annuler pendant la copie supprime la copie incomplète et les fichiers déjà inclus dans le paquet sont relus. Annuler pendant la relecture l'interrompt. Fermer la fenêtre pendant une exécution l'annule aussi. La fenêtre reste ouverte jusqu'à ce que le paquet partiel, les rapports et le journal d'audit soient complets (une demande d'horodatage en cours peut prendre jusqu'à 15 secondes, et un fichier sur un stockage qui ne répond pas, davantage). Si l'exécution elle-même échoue, l'erreur s'affiche et il faut refermer la fenêtre. |
 | Progression | Fichiers traités / total pendant la copie, puis octets pendant la relecture ; temps écoulé et estimation ; l'étape en cours |
 | Panneau final | Décomptes (collectés, non collectés, fichiers, erreurs, constats high/medium/low/info), **Ouvrir le dossier du paquet**, **Ouvrir le rapport de statistiques**, **Ouvrir le dossier des journaux**, et l'indication d'enregistrer le paquet avec rv-hashinv |
 | Résultats | Une ligne par artefact : groupe, chemin source, état (Collecté / Non collecté), le constat le plus grave avec son titre ; filtre **Non collectés uniquement**. « Les constats sont des signaux sur la façon dont chaque copie a été faite, pas des conclusions sur le système. » |
@@ -89,8 +89,9 @@ cette exécution, avant `environment_recorded` ; puis `ui_start_clicked` enregis
 | `ui_restarted_as_admin` | dans la nouvelle fenêtre élevée : `requested_at_utc` (passé comme `--elevation-requested-at`), `elevated` |
 | `ui_launch_argument_ignored` | un argument de lancement non utilisé : `--case-dir` (une collecte écrit un paquet), une seconde source, `--case-dir` sans dossier |
 | `ui_start_clicked` | algorithmes, langue, type et chemin de la source, groupes, utilisateurs, allow_same_volume, élévation, out_dir, juridiction, horodatage, signature des PDF |
+| `run_cancelled`, `run_finished` | La fermeture de la fenêtre pendant une exécution inscrit `run_cancelled` si la copie ou la relecture a été interrompue, puis `run_finished` |
 
-Les actions enregistrées appartiennent à la prochaine exécution lancée ; elles sont effacées à son démarrage.
+Les actions `ui_*` enregistrées appartiennent à la prochaine exécution lancée ; elles sont effacées à son démarrage.
 
 ## Arguments de lancement
 

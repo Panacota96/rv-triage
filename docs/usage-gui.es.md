@@ -64,7 +64,7 @@ flowchart TB
 | 3. Algoritmos de hash | Marque 1 o 2 (por defecto sha256); un tercero se rechaza con una ayuda emergente |
 | 4. Paquete e informes | **Carpeta de salida** (obligatoria; "una unidad extraíble o del perito"), **Permitir escribir en el volumen del sistema** (con el aviso ámbar), idioma de los informes (o los tres), perito (por defecto: usuario del SO), id del caso |
 | 5. Confianza | Formato de custodia (Colombia / Francia), sello de tiempo confiable activado o no y URL de la TSA, certificado de firma (`.p12`/`.pfx`) y su contraseña |
-| Iniciar recolección / Cancelar | Iniciar está desactivado hasta que se fija una carpeta de salida, se da la ruta de la imagen o carpeta cuando se elige ese origen y se selecciona al menos un grupo; se muestra el motivo. Cancelar termina el archivo en curso y luego escribe el paquete y los informes parciales |
+| Iniciar recolección / Cancelar | Iniciar está desactivado hasta que se fija una carpeta de salida, se da la ruta de la imagen o carpeta cuando se elige ese origen y se selecciona al menos un grupo; se muestra el motivo. Cancelar durante la copia elimina la copia incompleta y se vuelven a leer los archivos ya incluidos en el paquete. Cancelar durante la relectura la interrumpe. Cerrar la ventana durante una ejecución también la cancela. La ventana sigue abierta hasta completar el paquete parcial, los informes y el registro de auditoría (una solicitud de sello de tiempo pendiente puede tardar hasta 15 segundos, y un archivo en un almacenamiento que no responde, más). Si la propia ejecución falla, se muestra el error y hay que cerrar la ventana otra vez. |
 | Progreso | Archivos hechos / total durante la copia, luego bytes durante la relectura; tiempo transcurrido y una estimación; el paso en curso |
 | Panel final | Conteos (recolectados, no recolectados, archivos, errores, hallazgos high/medium/low/info), **Abrir carpeta del paquete**, **Abrir informe de estadísticas**, **Abrir carpeta de logs**, y la indicación de registrar el paquete con rv-hashinv |
 | Resultados | Una fila por artefacto: grupo, ruta de origen, estado (Recolectado / No recolectado), el hallazgo más severo con su título; filtro **Solo no recolectados**. "Los hallazgos son señales sobre cómo se hizo cada copia, no conclusiones sobre el sistema." |
@@ -89,8 +89,9 @@ completa. Código: [src/gui/src/state.rs](../src/gui/src/state.rs).
 | `ui_restarted_as_admin` | en la nueva ventana elevada: `requested_at_utc` (pasado como `--elevation-requested-at`), `elevated` |
 | `ui_launch_argument_ignored` | un argumento de inicio que no se usó: `--case-dir` (una recolección escribe un paquete), un segundo origen, `--case-dir` sin carpeta |
 | `ui_start_clicked` | algoritmos, idioma, tipo y ruta del origen, grupos, usuarios, allow_same_volume, elevación, out_dir, jurisdicción, sello de tiempo, firma de PDF |
+| `run_cancelled`, `run_finished` | Al cerrar la ventana durante una ejecución se registra `run_cancelled` si se interrumpió la copia o la relectura, y después `run_finished` |
 
-Las acciones registradas pertenecen a la siguiente ejecución que empiece; se borran cuando empieza.
+Las acciones `ui_*` registradas pertenecen a la siguiente ejecución que empiece; se borran cuando empieza.
 
 ## Argumentos de inicio
 
