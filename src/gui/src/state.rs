@@ -959,7 +959,7 @@ impl GuiState {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use super::*;
 
     fn actions(s: &GuiState) -> Vec<&str> {
@@ -1038,7 +1038,7 @@ mod tests {
     }
 
     /// A folder laid out like a Windows volume root, with magic bytes only (no real data).
-    fn windows_like(dir: &Path) {
+    pub(crate) fn windows_like(dir: &Path) {
         for (rel, body) in [
             ("Windows/System32/config/SYSTEM", &b"regf-synthetic"[..]),
             ("Windows/System32/winevt/Logs/Security.evtx", b"ElfFile\0"),

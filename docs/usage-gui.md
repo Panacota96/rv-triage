@@ -62,7 +62,7 @@ flowchart TB
 | 3. Hash algorithms | Tick 1 or 2 (default sha256); a third is refused with a tooltip |
 | 4. Package and reports | **Output folder** (required; "a removable or examiner drive"), **Allow writing on the system volume** (with the amber warning), report language (or all three), examiner (default: OS user), case ID |
 | 5. Trust | Custody form (Colombia / France), trusted timestamp on/off and TSA URL, signing certificate (`.p12`/`.pfx`) and its password |
-| Start collection / Cancel | Start is disabled until an output folder is set, an image/folder path is given when that source is chosen, and at least one group is selected; the reason is shown. Cancel finishes the current file, then writes the partial package and reports |
+| Start collection / Cancel | Start is disabled until an output folder is set, an image/folder path is given when that source is chosen, and at least one group is selected; the reason is shown. Cancel during copying removes the incomplete copy and re-reads the files already packaged. Cancelling during the re-read stops it early. Closing the window during a run also cancels it. The window stays until the partial package, reports and audit log are complete (a pending timestamp request can take up to 15 seconds, and a file on a storage device that does not answer, longer). If the run itself fails, the error is shown and you close the window again. |
 | Progress | Files done / total during the copy, then bytes during the re-read; elapsed time and an estimate; the current step |
 | Done panel | Counts (collected, not collected, files, errors, findings high/medium/low/info), **Open package folder**, **Open statistics report**, **Open log folder**, and the hint to register the package with rv-hashinv |
 | Results | One row per artifact: group, source path, status (Collected / Not collected), the most severe finding with its title; **Not collected only** filter. "Findings are signals about how each copy was made, not conclusions about the system." |
@@ -87,8 +87,9 @@ log, before `environment_recorded`; then `ui_start_clicked` records the full con
 | `ui_restarted_as_admin` | in the new elevated window: `requested_at_utc` (passed as `--elevation-requested-at`), `elevated` |
 | `ui_launch_argument_ignored` | a launch argument that was not used: `--case-dir` (a collection writes a package), a second source, `--case-dir` without a folder |
 | `ui_start_clicked` | algorithms, lang, source kind and path, groups, users, allow_same_volume, elevated, out_dir, jurisdiction, timestamp, pdf_signing |
+| `run_cancelled`, `run_finished` | Closing the window during a run records `run_cancelled` if copying or re-reading was interrupted, then `run_finished` |
 
-The recorded actions belong to the next run that starts; they are cleared when it starts.
+The recorded `ui_*` actions belong to the next run that starts; they are cleared when it starts.
 
 ## Launch arguments
 
